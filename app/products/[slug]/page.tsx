@@ -1,0 +1,109 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import Image from "next/image";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { ProductDetail } from "@/components/product-detail";
+
+const BUCKET = "velmora-product-images";
+const FALLBACK = "https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?w=1000&q=85";
+type PageProps = { params: Promise<{ slug: string }> };
+
+async function getProduct(slug: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("products")
+    .select("id,name,slug,sku,short_description,description,product_type,price,compare_at_price,currency,stock_quantity,track_inventory,is_featured,seo_title,seo_description,categories(name),product_images(id,storage_path,alt_text,sort_order),product_variants(id,name,options,price,stock_quantity,is_active)")
+    .eq("slug", slug)
+    .eq("is_published", true)
+    .maybeSingle();
+
+  if (error) {
+    console.error("Velmora product detail query failed:", error.message);
+    throw new Error("Unable to load this product right now.");
+  }
+  if (!data) return null;
+
+  const images = [...(data.product_images || [])].sort((a, b) => a.sort_order - b.sort_order).map((image) => ({
+    id: image.id,
+    url: supabase.storage.from(BUCKET).getPublicUrl(image.storage_path).data.publicUrl,
+    alt: image.alt_text || data.name,
+  }));
+
+  return {
+    id: data.id, name: data.name, slug: data.slug, sku: data.sku,
+    category: data.categories?.[0]?.name || "Everyday essentials",
+    shortDescription: data.short_description || "",
+    description: data.description || data.short_description || "",
+    productType: data.product_type, price: Number(data.price),
+    compareAtPrice: data.compare_at_price == null ? null : Number(data.compare_at_price),
+    currency: data.currency || "NGN", stockQuantity: data.stock_quantity,
+    trackInventory: data.track_inventory, isFeatured: data.is_featured,
+    seoTitle: data.seo_title, seoDescription: data.seo_description,
+    images: images.length ? images : [{ id: "fallback", url: FALLBACK, alt: data.name }],
+    variants: (data.product_variants || []).filter((variant) => variant.is_active).map((variant) => ({
+      id: variant.id, name: variant.name, options: variant.options,
+      price: variant.price == null ? null : Number(variant.price),
+      stockQuantity: variant.stock_quantity,
+    })),
+  };
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { slug } = await params;
+  const product = await getProduct(slug);
+  if (!product) return { title: "Product not found" };
+  const description = product.seoDescription || product.shortDescription || product.description.slice(0, 155);
+  return {
+    title: product.seoTitle || product.name,
+    description,
+    alternates: { canonical: `/products/${product.slug}` },
+    openGraph: {
+      title: product.seoTitle || product.name,
+      description,
+      images: product.images[0] ? [{ url: product.images[0].url, alt: product.images[0].alt }] : [],
+      type: "website",
+    },
+  };
+}
+
+export default async function ProductPage({ params }: PageProps) {
+  const { slug } = await params;
+  const product = await getProduct(slug);
+  if (!product) notFound();
+
+  const supabase = await createClient();
+  const { data: relatedRows, error: relatedError } = await supabase
+    .from("products")
+    .select("id,name,slug,price,product_images(storage_path,alt_text,sort_order)")
+    .eq("is_published", true)
+    .neq("id", product.id)
+    .order("created_at", { ascending: false })
+    .limit(4);
+
+  if (relatedError) console.error("Velmora related products query failed:", relatedError.message);
+  const related = (relatedRows || []).map((row) => {
+    const first = [...(row.product_images || [])].sort((a, b) => a.sort_order - b.sort_order)[0];
+    return {
+      id: row.id, name: row.name, slug: row.slug, price: Number(row.price),
+      image: first ? supabase.storage.from(BUCKET).getPublicUrl(first.storage_path).data.publicUrl : FALLBACK,
+    };
+  });
+
+  return (
+    <main className="min-h-screen bg-[#fcfbfa] text-[#171719]">
+      <div className="bg-[#c9142d] px-4 py-2 text-center text-[10px] tracking-wide text-white sm:text-xs">Shopping across Nigeria · Delivery fee is communicated separately before dispatch</div>
+      <header className="flex h-[76px] items-center justify-between border-b border-neutral-200 bg-white px-5 sm:px-10">
+        <Link href="/" className="text-3xl font-bold tracking-[-.08em] text-[#171719]">velmora<span className="text-[#c9142d]">.</span></Link>
+        <nav className="flex items-center gap-5 text-xs font-semibold text-neutral-600"><Link href="/#shop" className="hover:text-[#c9142d]">Shop all</Link><Link href="/#collections" className="hover:text-[#c9142d]">Collections</Link><Link href="/#featured" className="hover:text-[#c9142d]">Featured</Link></nav>
+        <Link href="/#shop" className="border border-neutral-200 px-4 py-2 text-xs font-semibold hover:border-[#c9142d]">Continue shopping</Link>
+      </header>
+      <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
+        <div className="mb-7 flex items-center gap-2 text-xs text-neutral-500"><Link href="/" className="hover:text-[#c9142d]">Home</Link><span>/</span><Link href="/#shop" className="hover:text-[#c9142d]">Shop</Link><span>/</span><span className="truncate text-neutral-900">{product.name}</span></div>
+        <ProductDetail product={product} />
+        {related.length > 0 && <section className="mt-20 border-t border-neutral-200 pt-12"><div className="mb-7 flex items-end justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#c9142d]">MORE TO DISCOVER</p><h2 className="mt-2 text-3xl font-semibold tracking-tight">You may also like</h2></div><Link href="/#shop" className="text-xs font-semibold text-[#c9142d]">Shop all</Link></div><div className="grid grid-cols-2 gap-4 sm:grid-cols-4">{related.map((item) => <Link href={`/products/${item.slug}`} key={item.id} className="group"><div className="relative aspect-[4/4.6] overflow-hidden bg-neutral-100"><Image src={item.image} alt={item.name} fill sizes="(max-width: 640px) 50vw, 25vw" className="object-cover transition duration-500 group-hover:scale-105"/></div><h3 className="mt-3 text-sm font-semibold">{item.name}</h3><p className="mt-1 text-sm text-[#c9142d]">{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(item.price)}</p></Link>)}</div></section>}
+      </div>
+      <footer className="mt-16 bg-[#171719] px-5 py-8 text-center text-xs text-neutral-400">© {new Date().getFullYear()} Velmora. Thoughtfully selected for everyday.</footer>
+    </main>
+  );
+}
