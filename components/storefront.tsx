@@ -8,25 +8,15 @@ import {
 } from "lucide-react";
 
 type Product = {
-  id: number;
+  id: string;
   name: string;
   category: string;
   price: number;
   image: string;
   badge?: string;
   description: string;
+  is_featured: boolean;
 };
-
-const products: Product[] = [
-  { id: 1, name: "Foldable Aluminium Laptop Stand", category: "Tech & Accessories", price: 18900, image: "https://images.unsplash.com/photo-1525547719571-a2d4ac8945e2?w=900&q=85", badge: "Bestseller", description: "A practical, adjustable stand for a cleaner and more comfortable workspace." },
-  { id: 2, name: "Minimal Desk Organiser", category: "Home & Living", price: 12500, image: "https://images.unsplash.com/photo-1494438639946-1ebd1d20bf85?w=900&q=85", badge: "New", description: "Keep everyday essentials organised with a clean, space-saving design." },
-  { id: 3, name: "Everyday Travel Pouch Set", category: "Lifestyle", price: 9800, image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=900&q=85", description: "A versatile organiser for travel, work and daily carry." },
-  { id: 4, name: "Wireless Desk Charging Pad", category: "Tech & Accessories", price: 15500, image: "https://images.unsplash.com/photo-1583394838336-acd977736f90?w=900&q=85", description: "A compact charging accessory for a tidy desk setup." },
-  { id: 5, name: "Stackable Storage Basket", category: "Home & Living", price: 7600, image: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=900&q=85", description: "Simple storage to help make everyday spaces feel more organised." },
-  { id: 6, name: "Classic Everyday Tote", category: "Lifestyle", price: 11200, image: "https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=900&q=85", badge: "Popular", description: "A lightweight carry-all for errands, work and everyday use." },
-  { id: 7, name: "Digital Weekly Planner", category: "Digital Essentials", price: 4500, image: "https://images.unsplash.com/photo-1506784983877-45594efa4cbe?w=900&q=85", badge: "Instant access", description: "A flexible digital planner designed to make weekly planning easier." },
-  { id: 8, name: "Personal Budget Template", category: "Digital Essentials", price: 3500, image: "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=900&q=85", description: "A simple spreadsheet template for tracking income, spending and savings." },
-];
 
 const heroSlides = [
   {
@@ -55,25 +45,31 @@ const heroSlides = [
   },
 ];
 
-const categories = [
-  { name: "Tech & Accessories", count: "Useful everyday upgrades", image: "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=900&q=85", anchor: "shop" },
-  { name: "Home & Living", count: "Make your space work better", image: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=900&q=85", anchor: "shop" },
-  { name: "Lifestyle", count: "Made for life on the move", image: "https://images.unsplash.com/photo-1491553895911-0055eca6402d?w=900&q=85", anchor: "shop" },
-  { name: "Digital Essentials", count: "Useful tools, ready instantly", image: "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=900&q=85", anchor: "shop" },
+const categoryFallbackImages = [
+  "https://images.unsplash.com/photo-1498049794561-7780e7231661?w=900&q=85",
+  "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=900&q=85",
+  "https://images.unsplash.com/photo-1491553895911-0055eca6402d?w=900&q=85",
+  "https://images.unsplash.com/photo-1455390582262-044cdead277a?w=900&q=85",
 ];
 
 const money = (value: number) =>
   new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(value);
 
-export function Storefront() {
+export function Storefront({ initialProducts, categories }: { initialProducts: Product[]; categories: { id: string; name: string; image_url: string | null }[] }) {
+  const products = initialProducts;
+  const collectionCategories = [
+    ...categories.map((category, index) => ({ name: category.name, count: "Explore this collection", image: category.image_url || categoryFallbackImages[index % categoryFallbackImages.length], anchor: "shop" })),
+    ...(products.some((product) => product.category === "Uncategorised") ? [{ name: "Uncategorised", count: "Recently added products", image: categoryFallbackImages[0], anchor: "shop" }] : []),
+  ];
+  const featuredProducts = products.filter((product) => product.is_featured);
   const [slide, setSlide] = useState(0);
   const [activeCategory, setActiveCategory] = useState("All products");
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
-  const [cart, setCart] = useState<Record<number, number>>({});
-  const [wishlist, setWishlist] = useState<number[]>([]);
+  const [cart, setCart] = useState<Record<string, number>>({});
+  const [wishlist, setWishlist] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -94,7 +90,7 @@ export function Storefront() {
   }), [activeCategory, search]);
 
   const cartItems = Object.entries(cart).map(([id, quantity]) => ({
-    product: products.find((item) => item.id === Number(id))!,
+    product: products.find((item) => item.id === id)!,
     quantity,
   })).filter((item) => item.product);
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
@@ -104,7 +100,7 @@ export function Storefront() {
     setCart((current) => ({ ...current, [product.id]: (current[product.id] || 0) + 1 }));
     setNotice("Added to your bag");
   }
-  function updateQuantity(id: number, delta: number) {
+  function updateQuantity(id: string, delta: number) {
     setCart((current) => {
       const next = { ...current };
       const quantity = (next[id] || 0) + delta;
@@ -125,7 +121,7 @@ export function Storefront() {
         <span>Shopping across Nigeria · Delivery fee is communicated separately before dispatch</span>
       </div>
       <div className="preview-notice">
-        Store preview: product examples and prices are illustrative. Live ordering will open after stock, payment and delivery setup.
+        Product catalogue updates from Velmora inventory. Online ordering will open after payment and delivery setup.
       </div>
 
       <header className="site-header">
@@ -161,7 +157,7 @@ export function Storefront() {
           <div className="mobile-menu" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-heading"><span className="wordmark">velmora<span>.</span></span><button className="icon-button" onClick={() => setMobileMenu(false)} aria-label="Close menu"><X/></button></div>
             <button onClick={() => chooseCategory("All products")}>Shop all <ChevronRight/></button>
-            {categories.map((category) => <button key={category.name} onClick={() => chooseCategory(category.name)}>{category.name}<ChevronRight/></button>)}
+            {collectionCategories.map((category) => <button key={category.name} onClick={() => chooseCategory(category.name)}>{category.name}<ChevronRight/></button>)}
             <a href="#about" onClick={() => setMobileMenu(false)}>About Velmora</a>
             <a href="#contact" onClick={() => setMobileMenu(false)}>Contact & support</a>
           </div>
@@ -200,7 +196,7 @@ export function Storefront() {
           <a className="subtle-link" href="#shop">Explore all collections <ArrowUpRight size={16}/></a>
         </div>
         <div className="category-grid">
-          {categories.map((category, index) => (
+          {collectionCategories.map((category, index) => (
             <button className={`category-card category-${index + 1}`} key={category.name} onClick={() => chooseCategory(category.name)}>
               <Image src={category.image} alt={category.name} fill sizes="(max-width: 700px) 50vw, 25vw"/>
               <span className="category-gradient"/>
@@ -218,7 +214,7 @@ export function Storefront() {
         </div>
         <div className="shop-toolbar">
           <div className="filter-tabs">
-            {["All products", ...categories.map((category) => category.name)].map((category) => (
+            {["All products", ...collectionCategories.map((category) => category.name)].map((category) => (
               <button key={category} className={activeCategory === category ? "selected" : ""} onClick={() => setActiveCategory(category)}>{category}</button>
             ))}
           </div>
@@ -248,14 +244,30 @@ export function Storefront() {
         )}
       </section>
 
-      <section className="feature-banner" id="featured">
-        <div className="feature-image"><Image src="https://images.unsplash.com/photo-1497366754035-f200968a6e72?w=1400&q=90" alt="A calm, thoughtfully arranged workspace" fill sizes="(max-width: 800px) 100vw, 50vw"/></div>
-        <div className="feature-copy">
-          <span className="section-kicker">THE BETTER EVERYDAY EDIT</span>
-          <h2>Make your everyday feel a little more <em>sorted.</em></h2>
-          <p>From practical little upgrades to thoughtful digital tools, discover products that earn their place in your routine.</p>
-          <a className="light-button" href="#shop">Explore the edit <ArrowUpRight size={17}/></a>
+      <section className="section products-section" id="featured">
+        <div className="section-heading">
+          <div><span className="section-kicker">HANDPICKED BY VELMORA</span><h2>Featured <em>finds.</em></h2></div>
+          <a className="subtle-link" href="#shop">Shop all products <ArrowUpRight size={16}/></a>
         </div>
+        {featuredProducts.length ? (
+          <div className="product-grid">
+            {featuredProducts.map((product) => (
+              <article className="product-card" key={product.id}>
+                <div className="product-image-wrap">
+                  <Image src={product.image} alt={product.name} fill sizes="(max-width: 700px) 50vw, (max-width: 1100px) 33vw, 25vw"/>
+                  <span className="product-badge">Featured</span>
+                  <button className="quick-add" onClick={() => addToCart(product)}><Plus size={17}/> Quick add</button>
+                </div>
+                <div className="product-info">
+                  <span className="product-category">{product.category}</span>
+                  <h3>{product.name}</h3>
+                  <p>{product.description}</p>
+                  <div className="product-bottom"><strong>{money(product.price)}</strong><button onClick={() => addToCart(product)} aria-label={`Add ${product.name} to bag`}><ShoppingBag size={17}/></button></div>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : <div className="empty-state"><Sparkles size={26}/><h3>Featured products coming soon</h3><p>Products marked as featured in the admin dashboard will appear here.</p></div>}
       </section>
 
       <section className="section digital-section" id="digital">
