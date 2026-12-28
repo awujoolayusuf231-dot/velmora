@@ -1,5 +1,65 @@
 import { Storefront } from "@/components/storefront";
+import { createClient } from "@/lib/supabase/server";
 
-export default function HomePage() {
-  return <Storefront />;
+export const dynamic = "force-dynamic";
+
+const IMAGE_BUCKET = "velmora-product-images";
+const FALLBACK_PRODUCT_IMAGE =
+  "https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?w=900&q=85";
+
+export default async function HomePage() {
+  const supabase = await createClient();
+
+  const [productResult, categoryResult] = await Promise.all([
+    supabase
+      .from("products")
+      .select(
+        "id,name,price,short_description,description,is_featured,created_at,categories(name),product_images(storage_path,alt_text,sort_order)",
+      )
+      .eq("is_published", true)
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("categories")
+      .select("id,name,image_url,sort_order")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true })
+      .order("name", { ascending: true }),
+  ]);
+
+  if (productResult.error) {
+    console.error("Velmora storefront products could not be loaded:", productResult.error.message);
+    throw new Error("The product catalogue is temporarily unavailable.");
+  }
+
+  if (categoryResult.error) {
+    console.error("Velmora storefront categories could not be loaded:", categoryResult.error.message);
+    throw new Error("The product collections are temporarily unavailable.");
+  }
+
+  const products = (productResult.data || []).map((product) => {
+    const images = [...(product.product_images || [])].sort(
+      (a, b) => a.sort_order - b.sort_order,
+    );
+    const firstImage = images[0];
+    const image = firstImage
+      ? supabase.storage.from(IMAGE_BUCKET).getPublicUrl(firstImage.storage_path).data.publicUrl
+      : FALLBACK_PRODUCT_IMAGE;
+
+    return {
+      id: product.id,
+      name: product.name,
+      category: product.categories?.name || "Uncategorised",
+      price: Number(product.price),
+      image,
+      description: product.short_description || product.description || "",
+      is_featured: product.is_featured,
+    };
+  });
+
+  return (
+    <Storefront
+      initialProducts={products}
+      categories={categoryResult.data || []}
+    />
+  );
 }
