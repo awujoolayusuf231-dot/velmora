@@ -48,7 +48,7 @@ export default async function HomePage() {
     return {
       id: product.id,
       name: product.name,
-      category: product.categories?.name || "Uncategorised",
+      category: product.categories?.[0]?.name || "Uncategorised",
       price: Number(product.price),
       image,
       description: product.short_description || product.description || "",
