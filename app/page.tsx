@@ -14,7 +14,7 @@ export default async function HomePage() {
     supabase
       .from("products")
       .select(
-        "id,name,price,short_description,description,is_featured,created_at,categories(name),product_images(storage_path,alt_text,sort_order)",
+        "id,name,slug,price,compare_at_price,product_type,stock_quantity,track_inventory,short_description,description,is_featured,created_at,categories(name),product_images(storage_path,alt_text,sort_order)",
       )
       .eq("is_published", true)
       .order("created_at", { ascending: false }),
@@ -47,6 +47,7 @@ export default async function HomePage() {
 
     return {
       id: product.id,
+      slug: product.slug,
       name: product.name,
       category: product.categories?.[0]?.name || "Uncategorised",
       price: Number(product.price),
