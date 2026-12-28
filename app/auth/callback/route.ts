@@ -9,7 +9,17 @@ export async function GET(request: Request) {
   if (code) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
-    if (!error) return NextResponse.redirect(new URL(next, origin));
+    if (!error) {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        await supabase.from("profiles").upsert({
+          id: user.id,
+          full_name: typeof user.user_metadata?.full_name === "string" ? user.user_metadata.full_name : null,
+          updated_at: new Date().toISOString(),
+        });
+      }
+      return NextResponse.redirect(new URL(next, origin));
+    }
   }
 
   return NextResponse.redirect(new URL("/login?error=Could%20not%20verify%20your%20email", origin));
