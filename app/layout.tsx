@@ -1,0 +1,53 @@
+import type { Metadata, Viewport } from "next";
+import "./globals.css";
+
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://velmora.ng";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "Velmora | Discover More. Live Better.",
+    template: "%s | Velmora",
+  },
+  description:
+    "Discover thoughtfully selected everyday essentials, lifestyle products, tech accessories and digital products at Velmora.",
+  applicationName: "Velmora",
+  keywords: [
+    "Velmora",
+    "online shopping Nigeria",
+    "everyday essentials",
+    "home accessories",
+    "tech accessories",
+    "digital products",
+  ],
+  openGraph: {
+    type: "website",
+    siteName: "Velmora",
+    title: "Velmora | Discover More. Live Better.",
+    description: "Thoughtfully selected products for everyday living.",
+    locale: "en_NG",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Velmora | Discover More. Live Better.",
+    description: "Thoughtfully selected products for everyday living.",
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  themeColor: "#c9142d",
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="en-NG">
+      <body>{children}</body>
+    </html>
+  );
+}
