@@ -35,6 +35,7 @@ export function AuthForm({ mode }: AuthFormProps) {
         });
         if (error) throw error;
         if (data.session) {
+          await supabase.from("profiles").upsert({ id: data.user.id, full_name: fullName.trim() });
           router.push("/account");
           router.refresh();
         } else {
