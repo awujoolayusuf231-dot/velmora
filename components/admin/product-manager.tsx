@@ -1,0 +1,236 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { FormEvent, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { ArrowLeft, ImagePlus, PackagePlus, Pencil, Plus, Search, Trash2, Upload, X } from "lucide-react";
+
+type Category = { id: string; name: string };
+type ProductImage = { id: string; storage_path: string; alt_text: string | null; sort_order: number };
+type Product = {
+  id: string; category_id: string | null; name: string; slug: string; sku: string | null;
+  short_description: string | null; description: string | null; product_type: "physical" | "digital";
+  price: number; compare_at_price: number | null; stock_quantity: number; track_inventory: boolean;
+  is_published: boolean; is_featured: boolean; seo_title: string | null; seo_description: string | null;
+  product_images: ProductImage[]; categories: { name: string } | null;
+};
+
+const BUCKET = "velmora-product-images";
+const money = (amount: number) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(amount);
+const slugify = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+export function ProductManager({ initialProducts, categories: initialCategories }: { initialProducts: Product[]; categories: Category[] }) {
+  const router = useRouter();
+  const supabase = useMemo(() => createClient(), []);
+  const [products, setProducts] = useState(initialProducts);
+  const [categories, setCategories] = useState(initialCategories);
+  const [editing, setEditing] = useState<Product | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [search, setSearch] = useState("");
+  const [newCategory, setNewCategory] = useState("");
+  const [imageFile, setImageFile] = useState<File | null>(null);
+
+  const visibleProducts = products.filter((p) => (p.name + " " + (p.sku || "")).toLowerCase().includes(search.toLowerCase()));
+  const openNew = () => { setEditing(null); setImageFile(null); setFormOpen(true); };
+  const openEdit = (product: Product) => { setEditing(product); setImageFile(null); setFormOpen(true); };
+
+  async function saveProduct(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get("name") || "").trim();
+    const price = Number(form.get("price"));
+    const stock = Number(form.get("stock_quantity") || 0);
+    if (!name || !Number.isFinite(price) || price < 0 || !Number.isInteger(stock) || stock < 0) {
+      setNotice("Enter a valid product name, price and stock quantity.");
+      return;
+    }
+    setBusy(true); setNotice("");
+    const payload = {
+      name, slug: slugify(String(form.get("slug") || name)), sku: String(form.get("sku") || "").trim() || null,
+      category_id: String(form.get("category_id") || "") || null,
+      short_description: String(form.get("short_description") || "").trim() || null,
+      description: String(form.get("description") || "").trim() || null,
+      product_type: String(form.get("product_type") || "physical") as "physical" | "digital",
+      price, compare_at_price: String(form.get("compare_at_price") || "") ? Number(form.get("compare_at_price")) : null,
+      stock_quantity: stock, track_inventory: form.get("track_inventory") === "on",
+      is_published: form.get("is_published") === "on", is_featured: form.get("is_featured") === "on",
+      seo_title: String(form.get("seo_title") || "").trim() || null,
+      seo_description: String(form.get("seo_description") || "").trim() || null,
+      updated_at: new Date().toISOString(),
+    };
+    try {
+      let productId = editing?.id;
+      if (editing) {
+        const { error } = await supabase.from("products").update(payload).eq("id", editing.id);
+        if (error) throw error;
+      } else {
+        const { data, error } = await supabase.from("products").insert(payload).select("id").single();
+        if (error) throw error;
+        productId = data.id;
+      }
+
+      if (imageFile && productId) {
+        if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(imageFile.type)) throw new Error("Use a JPG, PNG, WebP or AVIF image.");
+        if (imageFile.size > 5 * 1024 * 1024) throw new Error("Product images must be 5 MB or smaller.");
+        const extension = imageFile.name.split(".").pop()?.toLowerCase() || "jpg";
+        const path = `${productId}/${crypto.randomUUID()}.${extension}`;
+        const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, imageFile, { contentType: imageFile.type, upsert: false });
+        if (uploadError) throw uploadError;
+        const { error: imageError } = await supabase.from("product_images").insert({
+          product_id: productId, storage_path: path, alt_text: name, sort_order: editing?.product_images.length || 0,
+        });
+        if (imageError) {
+          await supabase.storage.from(BUCKET).remove([path]);
+          throw imageError;
+        }
+      }
+
+      setNotice(editing ? "Product updated successfully." : "Product created successfully.");
+      setFormOpen(false); setEditing(null); setImageFile(null);
+      await refreshProducts();
+      router.refresh();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Unable to save this product.");
+    } finally { setBusy(false); }
+  }
+
+  async function refreshProducts() {
+    const { data, error } = await supabase.from("products")
+      .select("*, categories(name), product_images(id,storage_path,alt_text,sort_order)")
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+    setProducts((data || []) as Product[]);
+  }
+
+  async function addCategory(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = newCategory.trim();
+    if (!name) return;
+    setBusy(true); setNotice("");
+    try {
+      const { data, error } = await supabase.from("categories").insert({
+        name, slug: slugify(name), is_active: true,
+      }).select("id,name").single();
+      if (error) throw error;
+      setCategories((current) => [...current, data as Category]);
+      setNewCategory("");
+      setNotice("Category added.");
+    } catch (error) { setNotice(error instanceof Error ? error.message : "Could not add category."); }
+    finally { setBusy(false); }
+  }
+
+  async function togglePublished(product: Product) {
+    setBusy(true); setNotice("");
+    const { error } = await supabase.from("products").update({ is_published: !product.is_published, updated_at: new Date().toISOString() }).eq("id", product.id);
+    if (error) setNotice(error.message);
+    else { setProducts((current) => current.map((p) => p.id === product.id ? { ...p, is_published: !p.is_published } : p)); setNotice(product.is_published ? "Product unpublished." : "Product published."); }
+    setBusy(false);
+  }
+
+  async function archiveProduct(product: Product) {
+    if (!window.confirm(`Unpublish “${product.name}” and remove it from the active catalogue?`)) return;
+    setBusy(true); setNotice("");
+    const { error } = await supabase.from("products").update({ is_published: false, is_featured: false, updated_at: new Date().toISOString() }).eq("id", product.id);
+    if (error) setNotice(error.message);
+    else { setProducts((current) => current.map((p) => p.id === product.id ? { ...p, is_published: false, is_featured: false } : p)); setNotice("Product unpublished. Its order history and record were preserved."); }
+    setBusy(false);
+  }
+
+  return (
+    <main className="min-h-screen bg-[#f7f6f5] px-4 py-7 text-[#171719] sm:px-8 lg:px-10">
+      <div className="mx-auto max-w-7xl">
+        <header className="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <Link href="/admin" className="inline-flex items-center gap-2 text-xs font-semibold text-neutral-500 hover:text-[#c9142d]"><ArrowLeft size={14}/> Admin overview</Link>
+            <p className="mt-5 text-xs font-bold uppercase tracking-[.2em] text-[#c9142d]">Catalogue control</p>
+            <h1 className="mt-2 text-3xl font-semibold tracking-tight">Products</h1>
+            <p className="mt-1 text-sm text-neutral-500">Create, update and publish your Velmora catalogue.</p>
+          </div>
+          <button onClick={openNew} className="inline-flex items-center gap-2 rounded-lg bg-[#c9142d] px-5 py-3 text-sm font-semibold text-white hover:bg-[#a90f25]"><PackagePlus size={17}/> Add product</button>
+        </header>
+
+        {notice && <div role="status" className="mt-6 rounded-xl border border-red-100 bg-white px-4 py-3 text-sm text-neutral-700">{notice}</div>}
+
+        <section className="mt-7 grid gap-4 sm:grid-cols-3">
+          <div className="rounded-2xl border border-neutral-200 bg-white p-5"><p className="text-xs text-neutral-500">All products</p><p className="mt-2 text-2xl font-semibold">{products.length}</p></div>
+          <div className="rounded-2xl border border-neutral-200 bg-white p-5"><p className="text-xs text-neutral-500">Published</p><p className="mt-2 text-2xl font-semibold">{products.filter(p=>p.is_published).length}</p></div>
+          <div className="rounded-2xl border border-neutral-200 bg-white p-5"><p className="text-xs text-neutral-500">Categories</p><p className="mt-2 text-2xl font-semibold">{categories.length}</p></div>
+        </section>
+
+        <section className="mt-6 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-semibold">Your catalogue</h2>
+            <label className="flex h-10 w-full max-w-xs items-center gap-2 rounded-lg border border-neutral-200 px-3 text-neutral-400"><Search size={16}/><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search products or SKU" className="w-full text-sm text-neutral-800 outline-none"/></label>
+          </div>
+          <div className="mt-5 overflow-x-auto">
+            <table className="w-full min-w-[720px] text-left text-sm">
+              <thead><tr className="border-b border-neutral-100 text-xs text-neutral-400"><th className="pb-3 font-medium">Product</th><th className="pb-3 font-medium">Category</th><th className="pb-3 font-medium">Price</th><th className="pb-3 font-medium">Stock</th><th className="pb-3 font-medium">Status</th><th className="pb-3 text-right font-medium">Actions</th></tr></thead>
+              <tbody>
+                {visibleProducts.map(product => {
+                  const firstImage = product.product_images?.slice().sort((a,b)=>a.sort_order-b.sort_order)[0];
+                  const imageUrl = firstImage ? supabase.storage.from(BUCKET).getPublicUrl(firstImage.storage_path).data.publicUrl : null;
+                  return <tr key={product.id} className="border-b border-neutral-100 last:border-0">
+                    <td className="py-4"><div className="flex items-center gap-3">
+                      <div className="relative h-14 w-12 overflow-hidden rounded-lg bg-neutral-100">{imageUrl ? <Image src={imageUrl} alt={firstImage?.alt_text || product.name} fill sizes="48px" className="object-cover"/> : <div className="grid h-full place-items-center text-neutral-300"><ImagePlus size={18}/></div>}</div>
+                      <div><p className="font-semibold">{product.name}</p><p className="mt-1 text-xs text-neutral-400">{product.sku || product.slug}</p></div>
+                    </div></td>
+                    <td className="py-4 text-neutral-500">{product.categories?.name || "Uncategorised"}</td>
+                    <td className="py-4 font-medium">{money(Number(product.price))}</td>
+                    <td className="py-4 text-neutral-500">{product.track_inventory ? product.stock_quantity : "Not tracked"}</td>
+                    <td className="py-4"><span className={`rounded-full px-2.5 py-1 text-[11px] font-semibold ${product.is_published ? "bg-green-50 text-green-700" : "bg-neutral-100 text-neutral-500"}`}>{product.is_published ? "Published" : "Draft"}</span></td>
+                    <td className="py-4"><div className="flex justify-end gap-2">
+                      <button disabled={busy} onClick={()=>togglePublished(product)} className="rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold hover:border-[#c9142d]">{product.is_published ? "Unpublish" : "Publish"}</button>
+                      <button disabled={busy} onClick={()=>openEdit(product)} aria-label={`Edit ${product.name}`} className="rounded-lg border border-neutral-200 p-2 hover:text-[#c9142d]"><Pencil size={15}/></button>
+                      <button disabled={busy || !product.is_published} onClick={()=>archiveProduct(product)} aria-label={`Archive ${product.name}`} className="rounded-lg border border-neutral-200 p-2 text-neutral-500 hover:text-[#c9142d]"><Trash2 size={15}/></button>
+                    </div></td>
+                  </tr>;
+                })}
+                {visibleProducts.length===0 && <tr><td colSpan={6} className="py-12 text-center text-sm text-neutral-400">No products found. Add your first product to start building the catalogue.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="mt-6 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
+          <h2 className="font-semibold">Product categories</h2>
+          <div className="mt-3 flex flex-wrap gap-2">{categories.map(category=><span key={category.id} className="rounded-full bg-neutral-100 px-3 py-1.5 text-xs text-neutral-600">{category.name}</span>)}</div>
+          <form onSubmit={addCategory} className="mt-4 flex max-w-md gap-2">
+            <input value={newCategory} onChange={e=>setNewCategory(e.target.value)} placeholder="New category name" className="h-11 min-w-0 flex-1 rounded-lg border border-neutral-200 px-3 text-sm outline-none focus:border-[#c9142d]"/>
+            <button disabled={busy || !newCategory.trim()} className="inline-flex items-center gap-1 rounded-lg border border-neutral-300 px-4 text-sm font-semibold disabled:opacity-40"><Plus size={15}/> Add</button>
+          </form>
+        </section>
+      </div>
+
+      {formOpen && <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-3 py-8 sm:p-8">
+        <section className="w-full max-w-3xl rounded-2xl bg-white p-5 shadow-2xl sm:p-7">
+          <div className="flex items-center justify-between gap-4"><div><p className="text-xs font-bold uppercase tracking-[.16em] text-[#c9142d]">{editing ? "Edit catalogue item" : "New catalogue item"}</p><h2 className="mt-1 text-xl font-semibold">{editing ? "Update product" : "Add a product"}</h2></div><button onClick={()=>setFormOpen(false)} aria-label="Close form" className="rounded-full border border-neutral-200 p-2"><X size={18}/></button></div>
+          <form onSubmit={saveProduct} className="mt-6 grid gap-4 sm:grid-cols-2">
+            <label className="text-xs font-semibold text-neutral-600 sm:col-span-2">Product name<input name="name" required defaultValue={editing?.name || ""} className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm font-normal outline-none focus:border-[#c9142d]"/></label>
+            <label className="text-xs font-semibold text-neutral-600">URL slug<input name="slug" defaultValue={editing?.slug || ""} placeholder="Generated from product name" className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm font-normal outline-none"/></label>
+            <label className="text-xs font-semibold text-neutral-600">SKU (optional)<input name="sku" defaultValue={editing?.sku || ""} className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm font-normal outline-none"/></label>
+            <label className="text-xs font-semibold text-neutral-600">Category<select name="category_id" defaultValue={editing?.category_id || ""} className="mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm font-normal"><option value="">Uncategorised</option>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+            <label className="text-xs font-semibold text-neutral-600">Product type<select name="product_type" defaultValue={editing?.product_type || "physical"} className="mt-2 h-11 w-full rounded-lg border border-neutral-200 bg-white px-3 text-sm font-normal"><option value="physical">Physical product</option><option value="digital">Digital product</option></select></label>
+            <label className="text-xs font-semibold text-neutral-600">Selling price (NGN)<input name="price" type="number" min="0" step="0.01" required defaultValue={editing?.price ?? ""} className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm font-normal"/></label>
+            <label className="text-xs font-semibold text-neutral-600">Compare-at price (optional)<input name="compare_at_price" type="number" min="0" step="0.01" defaultValue={editing?.compare_at_price ?? ""} className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm font-normal"/></label>
+            <label className="text-xs font-semibold text-neutral-600">Stock quantity<input name="stock_quantity" type="number" min="0" step="1" defaultValue={editing?.stock_quantity ?? 0} className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm font-normal"/></label>
+            <label className="text-xs font-semibold text-neutral-600 sm:col-span-2">Short description<input name="short_description" maxLength={180} defaultValue={editing?.short_description || ""} className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm font-normal"/></label>
+            <label className="text-xs font-semibold text-neutral-600 sm:col-span-2">Full description<textarea name="description" rows={4} defaultValue={editing?.description || ""} className="mt-2 w-full rounded-lg border border-neutral-200 p-3 text-sm font-normal outline-none focus:border-[#c9142d]"/></label>
+            <label className="text-xs font-semibold text-neutral-600 sm:col-span-2">Product image (JPG, PNG, WebP or AVIF; max 5 MB)<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>setImageFile(e.target.files?.[0] || null)} className="mt-2 block w-full rounded-lg border border-dashed border-neutral-300 p-3 text-sm font-normal"/>{editing?.product_images?.length ? <span className="mt-1 block font-normal text-neutral-400">{editing.product_images.length} image(s) already uploaded. Add another image if needed.</span> : null}</label>
+            <div className="flex flex-wrap gap-5 sm:col-span-2">
+              <label className="flex items-center gap-2 text-xs font-medium"><input type="checkbox" name="track_inventory" defaultChecked={editing?.track_inventory ?? true}/> Track inventory</label>
+              <label className="flex items-center gap-2 text-xs font-medium"><input type="checkbox" name="is_featured" defaultChecked={editing?.is_featured ?? false}/> Featured product</label>
+              <label className="flex items-center gap-2 text-xs font-medium"><input type="checkbox" name="is_published" defaultChecked={editing?.is_published ?? false}/> Publish immediately</label>
+            </div>
+            <label className="text-xs font-semibold text-neutral-600">SEO title<input name="seo_title" maxLength={70} defaultValue={editing?.seo_title || ""} className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm font-normal"/></label>
+            <label className="text-xs font-semibold text-neutral-600">SEO description<input name="seo_description" maxLength={160} defaultValue={editing?.seo_description || ""} className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm font-normal"/></label>
+            <div className="flex justify-end gap-2 border-t border-neutral-100 pt-4 sm:col-span-2"><button type="button" onClick={()=>setFormOpen(false)} className="rounded-lg border border-neutral-200 px-4 py-3 text-sm font-semibold">Cancel</button><button disabled={busy} className="inline-flex items-center gap-2 rounded-lg bg-[#c9142d] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"><Upload size={15}/>{busy ? "Saving..." : editing ? "Save changes" : "Create product"}</button></div>
+          </form>
+        </section>
+      </div>}
+    </main>
+  );
+}
