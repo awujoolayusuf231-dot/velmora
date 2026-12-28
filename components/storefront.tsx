@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronRight, Heart, Menu,
@@ -9,6 +10,7 @@ import {
 
 type Product = {
   id: string;
+  slug: string;
   name: string;
   category: string;
   price: number;
@@ -69,6 +71,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
   const [mobileMenu, setMobileMenu] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [cart, setCart] = useState<Record<string, number>>({});
+  const [cartReady, setCartReady] = useState(false);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
 
@@ -76,6 +79,22 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
     const timer = window.setInterval(() => setSlide((current) => (current + 1) % heroSlides.length), 6200);
     return () => window.clearInterval(timer);
   }, []);
+
+  useEffect(() => {
+    const syncCart = () => {
+      try { setCart(JSON.parse(window.localStorage.getItem("velmora-cart") || "{}")); }
+      catch { setCart({}); }
+      setCartReady(true);
+    };
+    syncCart();
+    window.addEventListener("storage", syncCart);
+    window.addEventListener("velmora-cart-updated", syncCart);
+    return () => { window.removeEventListener("storage", syncCart); window.removeEventListener("velmora-cart-updated", syncCart); };
+  }, []);
+
+  useEffect(() => {
+    if (cartReady) window.localStorage.setItem("velmora-cart", JSON.stringify(cart));
+  }, [cart, cartReady]);
 
   useEffect(() => {
     if (!notice) return;
@@ -225,14 +244,14 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
             {filteredProducts.map((product) => (
               <article className="product-card" key={product.id}>
                 <div className="product-image-wrap">
-                  <Image src={product.image} alt={product.name} fill sizes="(max-width: 700px) 50vw, (max-width: 1100px) 33vw, 25vw"/>
+                  <Link href={`/products/${product.slug}`} aria-label={`View ${product.name}`}><Image src={product.image} alt={product.name} fill sizes="(max-width: 700px) 50vw, (max-width: 1100px) 33vw, 25vw"/></Link>
                   {product.badge && <span className="product-badge">{product.badge}</span>}
                   <button className={`product-heart ${wishlist.includes(product.id) ? "is-liked" : ""}`} aria-label={wishlist.includes(product.id) ? "Remove from wishlist" : "Add to wishlist"} onClick={() => setWishlist((list) => list.includes(product.id) ? list.filter((id) => id !== product.id) : [...list, product.id])}><Heart size={18} fill={wishlist.includes(product.id) ? "currentColor" : "none"}/></button>
                   <button className="quick-add" onClick={() => addToCart(product)}><Plus size={17}/> Quick add</button>
                 </div>
                 <div className="product-info">
                   <span className="product-category">{product.category}</span>
-                  <h3>{product.name}</h3>
+                  <h3><Link href={`/products/${product.slug}`}>{product.name}</Link></h3>
                   <p>{product.description}</p>
                   <div className="product-bottom"><strong>{money(product.price)}</strong><button onClick={() => addToCart(product)} aria-label={`Add ${product.name} to bag`}><ShoppingBag size={17}/></button></div>
                 </div>
@@ -254,7 +273,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
             {featuredProducts.map((product) => (
               <article className="product-card" key={product.id}>
                 <div className="product-image-wrap">
-                  <Image src={product.image} alt={product.name} fill sizes="(max-width: 700px) 50vw, (max-width: 1100px) 33vw, 25vw"/>
+                  <Link href={`/products/${product.slug}`} aria-label={`View ${product.name}`}><Image src={product.image} alt={product.name} fill sizes="(max-width: 700px) 50vw, (max-width: 1100px) 33vw, 25vw"/></Link>
                   <span className="product-badge">Featured</span>
                   <button className="quick-add" onClick={() => addToCart(product)}><Plus size={17}/> Quick add</button>
                 </div>
