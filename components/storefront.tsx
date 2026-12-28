@@ -39,8 +39,7 @@ const heroSlides = [
   },
   {
     eyebrow: "SMARTER SPACES",
-    title: "Make room
-for better living.",
+    title: "Make room\nfor better living.",
     body: "Discover useful home and lifestyle pieces that make everyday routines feel easier.",
     cta: "Shop home essentials",
     image: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?w=1600&q=90",
@@ -48,8 +47,7 @@ for better living.",
   },
   {
     eyebrow: "WORK, REIMAGINED",
-    title: "Small upgrades.
-Big difference.",
+    title: "Small upgrades.\nBig difference.",
     body: "Explore practical accessories for a more comfortable, organised workspace.",
     cta: "Discover tech essentials",
     image: "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=1600&q=90",
