@@ -31,8 +31,7 @@ const products: Product[] = [
 const heroSlides = [
   {
     eyebrow: "THE EVERYDAY EDIT",
-    title: "Good finds.
-Better everyday.",
+    title: "Good finds.\nBetter everyday.",
     body: "Thoughtfully selected essentials for the way you live, work and move.",
     cta: "Explore the collection",
     image: "https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?w=1600&q=90",
