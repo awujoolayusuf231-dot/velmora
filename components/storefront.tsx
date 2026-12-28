@@ -3,9 +3,8 @@
 import Image from "next/image";
 import { useEffect, useMemo, useState } from "react";
 import {
-  ArrowDown, ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown,
-  ChevronRight, Heart, Menu, Minus, Plus, Search, ShieldCheck, ShoppingBag,
-  Sparkles, Truck, X, Zap
+  ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronRight, Heart, Menu,
+  Minus, Plus, Search, ShieldCheck, ShoppingBag, Sparkles, Truck, X, Zap
 } from "lucide-react";
 
 type Product = {
@@ -126,8 +125,10 @@ export function Storefront() {
   return (
     <main className="site-shell">
       <div className="announcement">
-        <span>Thoughtfully selected. Made for everyday.</span>
-        <span className="announcement-right">Shopping across Nigeria <span aria-hidden>✦</span> </span>
+        <span>Shopping across Nigeria · Delivery fee is communicated separately before dispatch</span>
+      </div>
+      <div className="preview-notice">
+        Store preview: product examples and prices are illustrative. Live ordering will open after stock, payment and delivery setup.
       </div>
 
       <header className="site-header">
