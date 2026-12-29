@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BellRing, LoaderCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -45,7 +45,7 @@ function loadScript(src: string) {
 export function PushNotificationSettings() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [enabled, setEnabled] = useState(false);
+  const [enabled, setEnabled] = useState(false);\n\n  useEffect(() => {\n    let active = true;\n    async function syncEnabledState() {\n      if (!("Notification" in window) || Notification.permission !== "granted") return;\n      const supabase = createClient();\n      const { data: { user } } = await supabase.auth.getUser();\n      if (!user || !active) return;\n      const { data } = await supabase.from("notification_devices").select("id").eq("user_id", user.id).eq("platform", "web").eq("enabled", true).limit(1).maybeSingle();\n      if (active && data) setEnabled(true);\n    }\n    void syncEnabledState();\n    return () => { active = false; };\n  }, []);
 
   async function enablePush() {
     setBusy(true);
