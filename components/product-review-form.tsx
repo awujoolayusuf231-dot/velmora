@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Star } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -13,7 +13,7 @@ export function ProductReviewForm({ productId, orderId, orderItemId, userId }: {
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     if (review.trim().length < 10) {
