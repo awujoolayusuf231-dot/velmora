@@ -61,7 +61,7 @@ export function ProductManager({ initialProducts, categories: initialCategories 
       setNotice("Enter a valid product name, price and stock quantity.");
       return;
     }
-    const populatedVariants = variantDrafts.filter((variant) => variant.name.trim() || variant.sku.trim() || variant.optionsText.trim() || variant.price.trim() || variant.stockQuantity.trim());
+    const populatedVariants = variantDrafts.filter((variant) => variant.name.trim() || variant.sku.trim() || variant.optionsText.trim() || variant.price.trim());
     const validatedVariants: { id?: string; name: string; sku: string | null; options: Record<string, unknown>; price: number | null; stock_quantity: number; is_active: boolean }[] = [];
     for (const variant of populatedVariants) {
       const variantName = variant.name.trim();
