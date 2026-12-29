@@ -13,6 +13,7 @@ export const metadata: Metadata = {
   description:
     "Discover thoughtfully selected everyday essentials, lifestyle products, tech accessories and digital products at Velmora.",
   applicationName: "Velmora",
+  icons: { icon: "/favicon.svg", apple: "/icons/velmora-512.svg" },
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "Velmora" },
   keywords: [
