@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import { PwaExperience } from "@/components/pwa-experience";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://velmora.ng";
 
@@ -12,6 +13,8 @@ export const metadata: Metadata = {
   description:
     "Discover thoughtfully selected everyday essentials, lifestyle products, tech accessories and digital products at Velmora.",
   applicationName: "Velmora",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Velmora" },
   keywords: [
     "Velmora",
     "online shopping Nigeria",
@@ -42,12 +45,13 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   themeColor: "#c9142d",
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-NG">
-      <body>{children}</body>
+      <body>{children}<PwaExperience /></body>
     </html>
   );
 }
