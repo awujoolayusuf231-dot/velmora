@@ -152,7 +152,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
         <button className="icon-button mobile-menu-trigger" aria-label="Open menu" onClick={() => setMobileMenu(true)}><Menu size={22}/></button>
         <a href="#" className="wordmark" aria-label="Velmora home">velmora<span>.</span></a>
         <nav className="desktop-nav" aria-label="Main navigation">
-          <a href="#shop">Shop all</a>
+          <Link href="/explore/shop-all">Shop all</Link>
           <a href="#collections">Collections</a>
           <a href="#featured">Featured</a>
           <a href="#digital">Digital essentials</a>
@@ -217,7 +217,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
       <section className="section collections-section" id="collections">
         <div className="section-heading">
           <div><span className="section-kicker">A LITTLE OF EVERYTHING, WELL CHOSEN</span><h2>Find your kind of <em>everyday.</em></h2></div>
-          <a className="subtle-link" href="#shop">Explore all collections <ArrowUpRight size={16}/></a>
+          <Link className="subtle-link" href="/explore/collections">Explore all collections <ArrowUpRight size={16}/></Link>
         </div>
         <div className="category-grid">
           {collectionCategories.map((category, index) => (
@@ -326,7 +326,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
 
       <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
         <a href="#" className="mobile-nav-active"><ShoppingBag size={20}/><span>Home</span></a>
-        <a href="#shop"><Search size={20}/><span>Shop</span></a>
+        <Link href="/explore/shop-all"><Search size={20}/><span>Shop</span></Link>
         <button onClick={() => setCartOpen(true)}><ShoppingBag size={20}/><span>Bag {cartCount > 0 ? `(${cartCount})` : ""}</span></button>
         <Link href="/account"><Heart size={20}/><span>Account</span></Link>
       </nav>
