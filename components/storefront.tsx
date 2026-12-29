@@ -59,10 +59,10 @@ const categoryFallbackImages = [
 const money = (value: number) =>
   new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(value);
 
-export function Storefront({ initialProducts, categories }: { initialProducts: Product[]; categories: { id: string; name: string; image_url: string | null }[] }) {
+export function Storefront({ initialProducts, categories }: { initialProducts: Product[]; categories: { id: string; name: string; slug: string; image_url: string | null }[] }) {
   const products = initialProducts;
   const collectionCategories = [
-    ...categories.map((category, index) => ({ name: category.name, count: "Explore this collection", image: category.image_url || categoryFallbackImages[index % categoryFallbackImages.length], anchor: "shop" })),
+    ...categories.map((category, index) => ({ name: category.name, slug: category.slug, count: "Explore this collection", image: category.image_url || categoryFallbackImages[index % categoryFallbackImages.length], anchor: "shop" })),
     ...(products.some((product) => product.category === "Uncategorised") ? [{ name: "Uncategorised", slug: null, count: "Recently added products", image: categoryFallbackImages[0], anchor: "shop" }] : []),
   ];
   const featuredProducts = products.filter((product) => product.is_featured);
@@ -221,12 +221,12 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
         </div>
         <div className="category-grid">
           {collectionCategories.map((category, index) => (
-            <button className={`category-card category-${index + 1}`} key={category.name} onClick={() => chooseCategory(category.name)}>
+            <Link href={category.slug ? `/explore/collections/${category.slug}` : "#shop"} className={`category-card category-${index + 1}`} key={category.name} onClick={!category.slug ? () => chooseCategory(category.name) : undefined}>
               <Image src={category.image} alt={category.name} fill sizes="(max-width: 700px) 50vw, 25vw"/>
               <span className="category-gradient"/>
               <span className="category-copy"><small>{category.count}</small><strong>{category.name}</strong></span>
               <span className="category-arrow"><ArrowUpRight size={18}/></span>
-            </button>
+            </Link>
           ))}
         </div>
       </section>
@@ -301,7 +301,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
         </div>
         <div className="digital-strip">
           <div><span className="digital-icon"><Sparkles/></span><div><strong>Thoughtful digital tools</strong><small>Practical downloads for work and everyday life.</small></div></div>
-          <a href="#shop" onClick={() => setActiveCategory("Digital Essentials")}>Explore digital products <ArrowUpRight size={17}/></a>
+          <Link href="/explore/digital-essentials">Explore digital products <ArrowUpRight size={17}/></Link>
         </div>
       </section>
 
