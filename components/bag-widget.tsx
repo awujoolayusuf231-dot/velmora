@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { Minus, Plus, ShoppingBag, Truck, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -215,8 +216,8 @@ export function BagWidget() {
                     <Truck className="mt-0.5 shrink-0" size={18}/>
                     <p className="text-xs leading-5 text-neutral-700"><strong className="text-[#c9142d]">Delivery fee is separate.</strong> The delivery partner will communicate the delivery charge before dispatch.</p>
                   </div>
-                  <button type="button" disabled className="h-12 w-full cursor-not-allowed bg-[#c9142d] px-5 text-sm font-semibold text-white opacity-60">Checkout will be enabled next</button>
-                  <p className="mt-3 text-center text-[10px] text-neutral-400">Your bag is saved on this device. Checkout is not active yet.</p>
+                  {lines.some((line) => !line.product || line.variantMissing) ? <button type="button" disabled className="h-12 w-full cursor-not-allowed bg-neutral-300 px-5 text-sm font-semibold text-neutral-600">Resolve unavailable items first</button> : <Link href="/checkout" onClick={() => setOpen(false)} className="flex h-12 w-full items-center justify-center bg-[#c9142d] px-5 text-sm font-semibold text-white transition hover:bg-[#a80e25]">Continue to checkout</Link>}
+                  <p className="mt-3 text-center text-[10px] text-neutral-400">Order totals are confirmed securely at checkout. Payment will be enabled in the next stage.</p>
                 </div>
               </>
             ) : (
