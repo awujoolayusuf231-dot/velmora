@@ -1,57 +1,47 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, PackageSearch } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowRight, PackageSearch, Search, SlidersHorizontal } from "lucide-react";
 
 export type CatalogueProduct = {
-  id: string;
-  name: string;
-  slug: string;
-  category: string;
-  price: number;
-  compareAtPrice: number | null;
-  description: string;
-  image: string | null;
-  isFeatured?: boolean;
-  productType?: "physical" | "digital";
+  id: string; name: string; slug: string; category: string; price: number;
+  compareAtPrice: number | null; description: string; image: string | null;
+  isFeatured?: boolean; productType?: "physical" | "digital";
 };
-
-const money = (amount: number) =>
-  new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(amount);
+const money = (amount: number) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(amount);
 
 export function CatalogueGrid({ products, emptyTitle = "No products here yet", emptyDescription = "Please check back soon as Velmora adds more products." }: {
-  products: CatalogueProduct[];
-  emptyTitle?: string;
-  emptyDescription?: string;
+  products: CatalogueProduct[]; emptyTitle?: string; emptyDescription?: string;
 }) {
-  if (!products.length) return (
-    <div className="mt-8 rounded-2xl border border-dashed border-neutral-300 bg-white px-6 py-16 text-center">
-      <PackageSearch className="mx-auto text-neutral-300" size={34}/>
-      <h2 className="mt-4 text-lg font-semibold">{emptyTitle}</h2>
-      <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-neutral-500">{emptyDescription}</p>
-      <Link href="/explore/shop-all" className="mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#c9142d]">Browse all products <ArrowRight size={16}/></Link>
-    </div>
-  );
+  const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("All");
+  const [sort, setSort] = useState("featured");
+  const categories = useMemo(() => ["All", ...Array.from(new Set(products.map((product) => product.category))).sort()], [products]);
+  const filtered = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    const result = products.filter((product) =>
+      (category === "All" || product.category === category) &&
+      (!term || `${product.name} ${product.category} ${product.description}`.toLowerCase().includes(term))
+    );
+    return result.sort((a,b) => {
+      if (sort === "price-low") return a.price - b.price;
+      if (sort === "price-high") return b.price - a.price;
+      if (sort === "name") return a.name.localeCompare(b.name);
+      if (sort === "featured") return Number(Boolean(b.isFeatured)) - Number(Boolean(a.isFeatured));
+      return 0;
+    });
+  }, [products, query, category, sort]);
 
-  return (
-    <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
-      {products.map((product) => (
-        <article key={product.id} className="group min-w-0">
-          <Link href={`/products/${product.slug}`} className="block">
-            <div className="relative aspect-[4/4.7] overflow-hidden rounded-xl bg-neutral-100">
-              {product.image ? <Image src={product.image} alt={product.name} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-cover transition duration-500 group-hover:scale-105"/> : <div className="grid h-full place-items-center text-sm text-neutral-400">Image coming soon</div>}
-              {product.isFeatured && <span className="absolute left-3 top-3 bg-[#c9142d] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-white">Featured</span>}
-              {product.productType === "digital" && <span className="absolute bottom-3 left-3 bg-white/95 px-2.5 py-1 text-[10px] font-semibold text-neutral-800">Digital</span>}
-            </div>
-            <p className="mt-3 text-[10px] font-semibold uppercase tracking-[.12em] text-neutral-500">{product.category}</p>
-            <h2 className="mt-1 line-clamp-2 text-sm font-semibold leading-6 text-neutral-900 group-hover:text-[#c9142d]">{product.name}</h2>
-            {product.description && <p className="mt-1 line-clamp-2 text-xs leading-5 text-neutral-500">{product.description}</p>}
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="text-sm font-bold text-[#c9142d]">{money(product.price)}</span>
-              {product.compareAtPrice !== null && product.compareAtPrice > product.price && <span className="text-xs text-neutral-400 line-through">{money(product.compareAtPrice)}</span>}
-            </div>
-          </Link>
-        </article>
-      ))}
+  return <section className="mt-8">
+    <div className="grid gap-3 rounded-2xl border border-neutral-200 bg-white p-3 sm:grid-cols-[minmax(0,1fr)_220px] sm:p-4">
+      <label className="flex h-11 items-center gap-3 border border-neutral-200 px-3 text-neutral-400 focus-within:border-[#c9142d]"><Search size={17}/><input value={query} onChange={(event)=>setQuery(event.target.value)} placeholder="Search products and collections" aria-label="Search products" className="w-full min-w-0 bg-transparent text-sm text-neutral-800 outline-none placeholder:text-neutral-400"/></label>
+      <label className="flex h-11 items-center gap-2 border border-neutral-200 px-3 text-neutral-500"><SlidersHorizontal size={16}/><select value={sort} onChange={(event)=>setSort(event.target.value)} aria-label="Sort products" className="w-full bg-transparent text-xs font-semibold text-neutral-700 outline-none"><option value="featured">Featured first</option><option value="newest">Default order</option><option value="price-low">Price: low to high</option><option value="price-high">Price: high to low</option><option value="name">Name: A to Z</option></select></label>
+      <div className="flex gap-2 overflow-x-auto pb-1 sm:col-span-2">{categories.map((item)=><button key={item} type="button" onClick={()=>setCategory(item)} className={`shrink-0 rounded-full border px-3.5 py-2 text-[11px] font-semibold transition ${category===item ? "border-[#c9142d] bg-[#c9142d] text-white" : "border-neutral-200 text-neutral-600 hover:border-[#c9142d] hover:text-[#c9142d]"}`}>{item}</button>)}</div>
     </div>
-  );
+    <div className="mt-5 flex items-center justify-between"><p className="text-xs text-neutral-500">{filtered.length} {filtered.length===1 ? "product" : "products"} found</p>{(query || category!=="All") && <button type="button" onClick={()=>{setQuery("");setCategory("All");}} className="text-xs font-semibold text-[#c9142d]">Clear filters</button>}</div>
+    {!filtered.length ? <div className="mt-5 rounded-2xl border border-dashed border-neutral-300 bg-white px-6 py-16 text-center"><PackageSearch className="mx-auto text-neutral-300" size={34}/><h2 className="mt-4 text-lg font-semibold">{query || category!=="All" ? "No matching products" : emptyTitle}</h2><p className="mx-auto mt-2 max-w-md text-sm leading-6 text-neutral-500">{query || category!=="All" ? "Try another search or clear your filters." : emptyDescription}</p><button type="button" onClick={()=>{setQuery("");setCategory("All");}} className="mt-5 text-sm font-semibold text-[#c9142d]">Show all products</button><Link href="/explore/shop-all" className="mt-5 ml-5 inline-flex items-center gap-2 text-sm font-semibold text-[#c9142d]">Browse all products <ArrowRight size={16}/></Link></div> :
+    <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">{filtered.map((product)=><article key={product.id} className="group min-w-0"><Link href={`/products/${product.slug}`} className="block"><div className="relative aspect-[4/4.7] overflow-hidden rounded-xl bg-neutral-100">{product.image ? <Image src={product.image} alt={product.name} fill sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw" className="object-cover transition duration-500 group-hover:scale-105"/> : <div className="grid h-full place-items-center text-sm text-neutral-400">Image coming soon</div>}{product.isFeatured && <span className="absolute left-3 top-3 bg-[#c9142d] px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-white">Featured</span>}{product.productType==="digital" && <span className="absolute bottom-3 left-3 bg-white/95 px-2.5 py-1 text-[10px] font-semibold text-neutral-800">Digital</span>}</div><p className="mt-3 text-[10px] font-semibold uppercase tracking-[.12em] text-neutral-500">{product.category}</p><h2 className="mt-1 line-clamp-2 text-sm font-semibold leading-6 text-neutral-900 group-hover:text-[#c9142d]">{product.name}</h2>{product.description && <p className="mt-1 line-clamp-2 text-xs leading-5 text-neutral-500">{product.description}</p>}<div className="mt-2 flex flex-wrap items-center gap-2"><span className="text-sm font-bold text-[#c9142d]">{money(product.price)}</span>{product.compareAtPrice!==null && product.compareAtPrice>product.price && <span className="text-xs text-neutral-400 line-through">{money(product.compareAtPrice)}</span>}</div></Link></article>)}</div>}
+  </section>;
 }
