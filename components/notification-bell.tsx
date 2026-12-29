@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Notice = { id: string; title: string; body: string; href: string; read_at: string | null; created_at: string };
 
-export function NotificationBell() {
+export function NotificationBell({ audience = "customer" }: { audience?: "customer" | "admin" }) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Notice[]>([]);
   const [loading, setLoading] = useState(false);
@@ -17,7 +17,7 @@ export function NotificationBell() {
   async function load() {
     setLoading(true); setError("");
     const supabase = createClient();
-    const { data, error: queryError } = await supabase.from("notifications").select("id,title,body,href,read_at,created_at").order("created_at", { ascending: false }).limit(20);
+    const { data, error: queryError } = await supabase.from("notifications").select("id,title,body,href,read_at,created_at").eq("audience", audience).order("created_at", { ascending: false }).limit(20);
     if (queryError) setError("Notifications could not be loaded.");
     else setItems((data ?? []) as Notice[]);
     setLoading(false);
