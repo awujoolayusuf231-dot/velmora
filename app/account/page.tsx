@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { Bell, ChevronRight, CircleUserRound, Package, ShieldCheck } from "lucide-react";
+import { ChevronRight, CircleUserRound, Package, ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { NotificationBell } from "@/components/notification-bell";
 import { PushNotificationSettings } from "@/components/push-notification-settings";
@@ -35,15 +35,13 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     redirect("/account?profile=saved");
   }
 
-  const [{ data: profile }, { data: role }, { data: orders }, { data: notices }] = await Promise.all([
+  const [{ data: profile }, { data: role }, { data: orders }] = await Promise.all([
     supabase.from("profiles").select("full_name,phone").eq("id", user.id).maybeSingle(),
     supabase.from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin").maybeSingle(),
     supabase.from("orders").select("id,order_number,total,status,payment_status,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(4),
-    supabase.from("notifications").select("id,title,body,href,read_at,created_at").eq("user_id", user.id).eq("audience", "customer").order("created_at", { ascending: false }).limit(3),
   ]);
   const fullName = profile?.full_name || String(user.user_metadata?.full_name || "");
   const firstName = fullName.trim().split(/\s+/)[0] || "there";
-  const unreadCount = (notices || []).filter((notice) => !notice.read_at).length;
 
   return (
     <main className="min-h-screen bg-[#f7f6f4] text-[#171719]">
@@ -59,7 +57,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
         <section className="mb-7 overflow-hidden rounded-2xl bg-[#211d1e] px-5 py-7 text-white sm:px-8 sm:py-9">
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
             <div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-[#f3a4ad]">Your Velmora space</p><h1 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">Welcome back, {firstName}.</h1><p className="mt-2 max-w-xl text-sm leading-6 text-white/65">Manage your details, keep track of your purchases and stay up to date with your orders.</p></div>
-            <Link href="/account/orders" className="inline-flex w-fit items-center gap-2 rounded-lg bg-white px-4 py-3 text-xs font-bold text-[#211d1e] hover:bg-[#fcebed]">View your orders <ChevronRight size={15}/></Link>
+            <Link href="/account/orders" className="inline-flex w-fit items-center gap-2 rounded-lg bg-[#c9142d] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#a80e25] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#211d1e]"><span className="relative z-10 whitespace-nowrap">View your orders</span><ChevronRight size={16} aria-hidden="true"/></Link>
           </div>
         </section>
 
@@ -74,11 +72,6 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           </section>
 
           <div className="space-y-6">
-            <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6">
-              <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-full bg-[#fff0f1] text-[#c9142d]"><Bell size={19}/></span><div><h2 className="font-semibold">Notifications</h2><p className="mt-0.5 text-xs text-neutral-500">{unreadCount ? unreadCount + " unread in your latest updates" : "Your latest account updates"}</p></div></div>
-              {!notices?.length ? <p className="mt-5 rounded-xl bg-neutral-50 p-4 text-sm text-neutral-500">You’re all caught up. Order updates will appear here.</p> : <div className="mt-4 divide-y divide-neutral-100">{notices.map((notice)=><Link key={notice.id} href={notice.href} className="block py-3 first:pt-0 last:pb-0"><div className="flex gap-2.5"><span className={"mt-1.5 h-2 w-2 shrink-0 rounded-full " + (notice.read_at ? "bg-neutral-200" : "bg-[#c9142d]")}/><div className="min-w-0"><p className="text-sm font-semibold">{notice.title}</p><p className="mt-1 text-xs leading-5 text-neutral-500">{notice.body}</p><p className="mt-1 text-[10px] text-neutral-400">{new Date(notice.created_at).toLocaleDateString("en-NG",{dateStyle:"medium"})}</p></div></div></Link>)}</div>}
-              <Link href="/account/orders" className="mt-4 inline-flex items-center gap-1 text-xs font-bold text-[#c9142d]">Order updates <ChevronRight size={14}/></Link>
-            </section>
             <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6">
               <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-full bg-neutral-100 text-neutral-700"><ShieldCheck size={19}/></span><div><h2 className="font-semibold">Stay in the loop</h2><p className="mt-0.5 text-xs text-neutral-500">Get important updates on this device.</p></div></div>
               <div className="mt-4"><PushNotificationSettings/></div>
