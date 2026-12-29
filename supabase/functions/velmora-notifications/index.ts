@@ -92,9 +92,10 @@ Deno.serve(async (request: Request) => {
   const { data: row, error: readError } = await db.from("notification_outbox").select("*").eq("id", rowId).maybeSingle();
   if (readError || !row) return json({ error: "Notification job not found." }, 404);
   if (row.status === "sent" || row.status === "skipped") return json({ ok: true, status: row.status });
+  if (new Date(row.available_at).getTime() > Date.now()) return json({ ok: true, status: "waiting_for_retry_window" }, 202);
   if (row.status === "processing" && row.locked_at && Date.now() - new Date(row.locked_at).getTime() < 5 * 60_000) return json({ ok: true, status: "processing" }, 202);
 
-  const { data: claimed, error: claimError } = await db.from("notification_outbox").update({ status: "processing", locked_at: new Date().toISOString(), attempts: Number(row.attempts) + 1, last_error: null }).eq("id", rowId).in("status", ["pending", "failed", "processing"]).select("id").maybeSingle();
+  const { data: claimed, error: claimError } = await db.from("notification_outbox").update({ status: "processing", locked_at: new Date().toISOString(), attempts: Number(row.attempts) + 1, last_error: null }).eq("id", rowId).in("status", ["pending", "failed"]).select("id").maybeSingle();
   if (claimError || !claimed) return json({ ok: true, status: "already_claimed" }, 202);
 
   try {
