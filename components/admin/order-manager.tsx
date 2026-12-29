@@ -1,0 +1,45 @@
+"use client";
+
+import { useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { LoaderCircle, PackageCheck, Search } from "lucide-react";
+
+type Order = {
+  id: string; order_number: string; customer_name: string; customer_email: string; customer_phone: string;
+  total: number; status: string; payment_status: string; created_at: string; delivery_address: Record<string,string> | null;
+  order_items: { id: string; product_name: string; quantity: number; unit_price: number; line_total: number; variant_details: Record<string,unknown> }[];
+};
+const statuses = ["pending","confirmed","processing","ready_for_dispatch","dispatched","delivered","cancelled","refunded"];
+const money = (value: number) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(value);
+
+export function OrderManager({ initialOrders }: { initialOrders: Order[] }) {
+  const [orders, setOrders] = useState(initialOrders);
+  const [search, setSearch] = useState("");
+  const [busyId, setBusyId] = useState("");
+  const [message, setMessage] = useState("");
+  async function updateStatus(id: string, status: string) {
+    setBusyId(id); setMessage("");
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.from("orders").update({ status, updated_at: new Date().toISOString() }).eq("id", id).select("id,status").single();
+      if (error) throw error;
+      setOrders((current) => current.map((order) => order.id === id ? { ...order, status: data.status } : order));
+      setMessage("Order status updated.");
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Could not update this order.");
+    } finally { setBusyId(""); }
+  }
+  const filtered = orders.filter((order) => [order.order_number,order.customer_name,order.customer_email,order.customer_phone].join(" ").toLowerCase().includes(search.toLowerCase()));
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3"><div className="relative min-w-[240px] flex-1"><Search className="absolute left-3 top-3 text-neutral-400" size={17}/><input value={search} onChange={(e)=>setSearch(e.target.value)} placeholder="Search order, customer or phone" className="h-11 w-full border border-neutral-300 bg-white pl-10 pr-3 text-sm outline-none focus:border-[#c9142d]"/></div><span className="text-xs text-neutral-500">{filtered.length} orders</span></div>
+      {message && <p role="status" className="rounded-lg bg-neutral-100 px-4 py-3 text-sm text-neutral-700">{message}</p>}
+      {!filtered.length ? <div className="rounded-2xl border border-neutral-200 bg-white p-10 text-center"><PackageCheck className="mx-auto text-neutral-300" size={34}/><h2 className="mt-3 font-semibold">No orders found</h2><p className="mt-1 text-sm text-neutral-500">New customer orders will appear here.</p></div> : filtered.map((order)=><article key={order.id} className="rounded-2xl border border-neutral-200 bg-white p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4"><div><p className="text-xs font-bold text-[#c9142d]">{order.order_number}</p><h2 className="mt-1 text-lg font-semibold">{order.customer_name}</h2><p className="mt-1 text-xs text-neutral-500">{order.customer_email} · {order.customer_phone}</p><p className="mt-1 text-[11px] text-neutral-400">{new Date(order.created_at).toLocaleString("en-NG",{dateStyle:"medium",timeStyle:"short"})}</p></div><div className="text-right"><p className="text-lg font-semibold">{money(Number(order.total))}</p><p className="mt-1 text-xs capitalize text-neutral-500">Payment: {order.payment_status}</p></div></div>
+        <div className="mt-5 border-t border-neutral-100 pt-4"><p className="mb-2 text-xs font-semibold text-neutral-500">Items</p>{order.order_items.map((item)=><div key={item.id} className="flex justify-between gap-3 py-1.5 text-sm"><span>{item.product_name}{item.variant_details?.name ? ` · ${String(item.variant_details.name)}` : ""} × {item.quantity}</span><strong>{money(Number(item.line_total))}</strong></div>)}</div>
+        {order.delivery_address && order.delivery_address.type !== "digital" && <div className="mt-4 rounded-lg bg-neutral-50 p-3 text-xs leading-5 text-neutral-600"><strong className="text-neutral-800">Delivery address: </strong>{[order.delivery_address.address_line,order.delivery_address.city,order.delivery_address.state,order.delivery_address.landmark].filter(Boolean).join(", ")}</div>}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4"><span className="text-xs text-neutral-500">Delivery fee is separate and must be arranged with the delivery partner.</span><label className="flex items-center gap-2 text-xs font-semibold">Order status<select disabled={busyId===order.id} value={order.status} onChange={(e)=>void updateStatus(order.id,e.target.value)} className="h-10 border border-neutral-300 bg-white px-3 text-xs capitalize">{statuses.map((status)=><option key={status} value={status}>{status.replaceAll("_"," ")}</option>)}</select>{busyId===order.id && <LoaderCircle className="animate-spin text-[#c9142d]" size={16}/>}</label></div>
+      </article>)}
+    </div>
+  );
+}

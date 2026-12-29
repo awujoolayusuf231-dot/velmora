@@ -17,6 +17,8 @@ export function AuthForm({ mode }: AuthFormProps) {
   const [message, setMessage] = useState(params.get("error") || "");
   const [busy, setBusy] = useState(false);
   const isSignup = mode === "signup";
+  const requestedNext = params.get("next");
+  const nextPath = requestedNext?.startsWith("/") && !requestedNext.startsWith("//") ? requestedNext : "/account";
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -30,7 +32,7 @@ export function AuthForm({ mode }: AuthFormProps) {
           password,
           options: {
             data: { full_name: fullName.trim() },
-            emailRedirectTo: `${window.location.origin}/auth/callback?next=/account`,
+            emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`,
           },
         });
         if (error) throw error;
@@ -40,7 +42,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             full_name: fullName.trim(),
           });
           if (profileError) throw profileError;
-          router.push("/account");
+          router.push(nextPath);
           router.refresh();
         } else {
           setMessage("Account created. Check your email to confirm your address, then sign in.");
@@ -85,7 +87,7 @@ export function AuthForm({ mode }: AuthFormProps) {
             {message && <p role="status" className="rounded-lg bg-red-50 px-4 py-3 text-sm leading-6 text-[#a80e25]">{message}</p>}
             <button disabled={busy} className="flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-[#c9142d] px-5 font-semibold text-white transition hover:bg-[#a80e25] disabled:cursor-not-allowed disabled:opacity-60">{busy ? <><LoaderCircle className="animate-spin" size={18}/> Please wait</> : <>{isSignup ? "Create account" : "Sign in"} <ArrowRight size={17}/></>}</button>
           </form>
-          <p className="mt-7 text-center text-sm text-neutral-500">{isSignup ? "Already have an account?" : "New to Velmora?"} <Link className="font-semibold text-[#c9142d] hover:underline" href={isSignup ? "/login" : "/signup"}>{isSignup ? "Sign in" : "Create an account"}</Link></p>
+          <p className="mt-7 text-center text-sm text-neutral-500">{isSignup ? "Already have an account?" : "New to Velmora?"} <Link className="font-semibold text-[#c9142d] hover:underline" href={isSignup ? (nextPath === "/account" ? "/login" : `/login?next=${encodeURIComponent(nextPath)}`) : (nextPath === "/account" ? "/signup" : `/signup?next=${encodeURIComponent(nextPath)}`)}>{isSignup ? "Sign in" : "Create an account"}</Link></p>
           {!isSignup && <p className="mt-5 text-center text-xs text-neutral-400">Administrator access is granted separately and is not available through public registration.</p>}
         </section>
       </div>
