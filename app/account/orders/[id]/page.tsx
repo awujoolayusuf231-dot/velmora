@@ -1,0 +1,42 @@
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { CheckCircle2, Circle, Package, Truck } from "lucide-react";
+import { PayOrderButton } from "@/components/pay-order-button";
+import { createClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+const money = (value: number) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(value);
+const steps = ["pending","confirmed","processing","ready_for_dispatch","dispatched","delivered"];
+const label = (value: string) => value.replaceAll("_", " ");
+
+export default async function CustomerOrderDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(`/login?next=${encodeURIComponent(`/account/orders/${id}`)}`);
+  const { data: order, error } = await supabase.from("orders")
+    .select("id,order_number,customer_name,subtotal,total,currency,status,payment_status,delivery_note,delivery_address,created_at,updated_at,order_items(id,product_name,sku,variant_details,quantity,unit_price,line_total)")
+    .eq("id", id).eq("user_id", user.id).maybeSingle();
+  if (error || !order) notFound();
+  const currentStep = steps.indexOf(order.status);
+  const exceptional = order.status === "cancelled" || order.status === "refunded";
+  return (
+    <main className="min-h-screen bg-[#faf8f7] px-5 py-8 text-[#171719] sm:px-8"><div className="mx-auto max-w-3xl">
+      <header className="flex items-center justify-between"><Link href="/" className="text-3xl font-black tracking-[-.08em]">velmora<span className="text-[#c9142d]">.</span></Link><Link href="/account/orders" className="text-sm font-semibold text-[#c9142d]">← Order history</Link></header>
+      <section className="mt-9 rounded-2xl border border-neutral-200 bg-white p-6 sm:p-9">
+        <p className="text-xs font-bold uppercase tracking-[.2em] text-[#c9142d]">Order details</p><h1 className="mt-2 text-2xl font-semibold sm:text-3xl">{order.order_number}</h1><p className="mt-2 text-xs text-neutral-500">Placed {new Date(order.created_at).toLocaleString("en-NG",{dateStyle:"long",timeStyle:"short"})}</p>
+        <div className="mt-7 rounded-xl bg-neutral-50 p-5"><div className="flex items-center justify-between gap-3"><div className="flex items-center gap-3"><Package className="text-[#c9142d]" size={21}/><div><p className="text-sm font-semibold">Order status</p><p className="mt-1 text-xs capitalize text-neutral-500">{label(order.status)}</p></div></div><span className="rounded-full bg-white px-3 py-1 text-xs font-semibold capitalize">{label(order.status)}</span></div>
+          {exceptional ? <p className="mt-4 rounded-lg bg-red-50 p-3 text-sm capitalize text-red-800">This order is {label(order.status)}. Please contact Velmora if you need assistance.</p> :
+          <ol className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3">{steps.map((step,index)=>{const done=currentStep >= index;return <li key={step} className="flex items-start gap-2"><span className={done ? "text-emerald-600" : "text-neutral-300"}>{done ? <CheckCircle2 size={18}/> : <Circle size={18}/>}</span><span className={`text-xs capitalize ${done ? "font-semibold text-neutral-800" : "text-neutral-400"}`}>{label(step)}</span></li>})}</ol>}
+          <p className="mt-4 text-[11px] leading-5 text-neutral-500">This page shows the latest status recorded by Velmora. It is not live GPS courier tracking.</p>
+        </div>
+        <div className="mt-6 flex items-center justify-between gap-3 border-b border-neutral-100 pb-4"><h2 className="font-semibold">Items in this order</h2><span className="text-xs text-neutral-500">{order.order_items.length} item(s)</span></div>
+        <div className="divide-y divide-neutral-100">{order.order_items.map((item)=><div key={item.id} className="flex justify-between gap-4 py-4 text-sm"><div><p className="font-semibold">{item.product_name}</p>{item.variant_details?.name && <p className="mt-1 text-xs text-neutral-500">{String(item.variant_details.name)}</p>}<p className="mt-1 text-xs text-neutral-500">Qty: {item.quantity}</p></div><strong className="shrink-0">{money(Number(item.line_total))}</strong></div>)}</div>
+        <div className="mt-5 space-y-3 border-t border-neutral-100 pt-5 text-sm"><div className="flex justify-between text-neutral-500"><span>Subtotal</span><span>{money(Number(order.subtotal))}</span></div><div className="flex justify-between font-semibold"><span>Order total</span><span className="text-[#c9142d]">{money(Number(order.total))}</span></div><div className="flex justify-between"><span className="text-neutral-500">Payment status</span><strong className={`capitalize ${order.payment_status === "paid" ? "text-emerald-700" : "text-amber-700"}`}>{label(order.payment_status)}</strong></div></div>
+        <div className="mt-6 flex gap-3 rounded-xl bg-[#fff4f3] p-4"><Truck className="mt-0.5 shrink-0 text-[#c9142d]" size={19}/><p className="text-xs leading-5 text-neutral-700">Delivery fee is separate from your order total. {order.delivery_note} {order.delivery_address?.address_line ? `Delivery address: ${[order.delivery_address.address_line,order.delivery_address.city,order.delivery_address.state].filter(Boolean).join(", ")}.` : ""}</p></div>
+        {order.payment_status !== "paid" && order.status !== "cancelled" && <div className="mt-6"><PayOrderButton orderId={order.id}/></div>}
+        <Link href="/account/orders" className="mt-6 inline-flex text-sm font-semibold text-[#c9142d]">Back to all orders</Link>
+      </section>
+    </div></main>
+  );
+}
