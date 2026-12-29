@@ -100,6 +100,13 @@ export function CheckoutForm({ email, initialName, initialPhone }: { email: stri
       if (!order?.id) throw new Error("Your order was not confirmed. Please check your account before trying again.");
       window.localStorage.removeItem("velmora-cart");
       window.dispatchEvent(new Event("velmora-cart-updated"));
+      const { data: paymentData, error: paymentError } = await supabase.functions.invoke("velmora-payments", {
+        body: { action: "initialize", order_id: order.id },
+      });
+      if (!paymentError && paymentData?.authorization_url) {
+        window.location.assign(paymentData.authorization_url);
+        return;
+      }
       router.push(`/order-confirmation/${order.id}`);
       router.refresh();
     } catch (err) {
@@ -136,7 +143,7 @@ export function CheckoutForm({ email, initialName, initialPhone }: { email: stri
               <section className="rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8"><h2 className="text-lg font-semibold">Additional note <span className="font-normal text-neutral-400">(optional)</span></h2><textarea rows={3} value={note} onChange={(e)=>setNote(e.target.value)} className="mt-4 w-full border border-neutral-300 p-3 text-sm outline-none focus:border-[#c9142d]" placeholder="Any information we should know about this order?"/></section>
               {error && <p role="alert" className="rounded-xl bg-red-50 p-4 text-sm leading-6 text-red-700">{error}</p>}
               <button disabled={busy || !!invalidCount || !!optionErrors.length} className="flex h-13 w-full items-center justify-center gap-2 bg-[#c9142d] px-6 py-4 text-sm font-semibold text-white transition hover:bg-[#a80e25] disabled:opacity-50">{busy ? <><LoaderCircle className="animate-spin" size={18}/> Placing order…</> : "Place order"}</button>
-              <p className="text-center text-[11px] text-neutral-500">Payment will be enabled in the next stage. This stage records your order as unpaid.</p>
+              <p className="text-center text-[11px] text-neutral-500">You will be redirected to Paystack to complete your payment securely.</p>
             </form>
             <aside className="h-fit rounded-2xl border border-neutral-200 bg-white p-6 sm:p-7">
               <h2 className="text-lg font-semibold">Order summary</h2>
