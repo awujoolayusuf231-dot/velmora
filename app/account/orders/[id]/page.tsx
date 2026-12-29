@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { CheckCircle2, Circle, Package, Truck } from "lucide-react";
 import { PayOrderButton } from "@/components/pay-order-button";
+import { ProductReviewForm } from "@/components/product-review-form";
 import { NotificationBell } from "@/components/notification-bell";
 import { createClient } from "@/lib/supabase/server";
 
@@ -16,7 +17,7 @@ export default async function CustomerOrderDetailPage({ params }: { params: Prom
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(`/account/orders/${id}`)}`);
   const { data: order, error } = await supabase.from("orders")
-    .select("id,order_number,customer_name,subtotal,total,currency,status,payment_status,delivery_note,delivery_address,created_at,updated_at,order_items(id,product_name,sku,variant_details,quantity,unit_price,line_total)")
+    .select("id,order_number,customer_name,subtotal,total,currency,status,payment_status,delivery_note,delivery_address,created_at,updated_at,order_items(id,product_id,product_name,sku,variant_details,quantity,unit_price,line_total)")
     .eq("id", id).eq("user_id", user.id).maybeSingle();
   if (error || !order) notFound();
   const currentStep = steps.indexOf(order.status);
