@@ -207,6 +207,10 @@ export function ProductManager({ initialProducts, categories: initialCategories 
   }
 
   async function togglePublished(product: Product) {
+    if (!product.is_published && (product.product_images?.length || 0) < 5) {
+      setNotice(`Add at least 5 product photos before publishing. This product currently has ${product.product_images?.length || 0}.`);
+      return;
+    }
     setBusy(true); setNotice("");
     const { error } = await supabase.from("products").update({ is_published: !product.is_published, updated_at: new Date().toISOString() }).eq("id", product.id);
     if (error) setNotice(error.message);
@@ -259,7 +263,7 @@ export function ProductManager({ initialProducts, categories: initialCategories 
                   return <tr key={product.id} className="border-b border-neutral-100 last:border-0">
                     <td className="py-4"><div className="flex items-center gap-3">
                       <div className="relative h-14 w-12 overflow-hidden rounded-lg bg-neutral-100">{imageUrl ? <Image src={imageUrl} alt={firstImage?.alt_text || product.name} fill sizes="48px" className="object-cover"/> : <div className="grid h-full place-items-center text-neutral-300"><ImagePlus size={18}/></div>}</div>
-                      <div><p className="font-semibold">{product.name}</p><p className="mt-1 text-xs text-neutral-400">{product.sku || product.slug}</p></div>
+                      <div><p className="font-semibold">{product.name}</p><p className="mt-1 text-xs text-neutral-400">{product.sku || product.slug}</p><p className={`mt-1 text-[10px] font-medium ${product.product_images.length >= 5 ? "text-emerald-700" : "text-red-600"}`}>{product.product_images.length} product photo(s) · 5 minimum</p></div>
                     </div></td>
                     <td className="py-4 text-neutral-500">{product.categories?.name || "Uncategorised"}</td>
                     <td className="py-4 font-medium">{money(Number(product.price))}</td>
