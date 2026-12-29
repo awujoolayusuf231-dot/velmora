@@ -74,18 +74,22 @@ export function BagWidget() {
     let active = true;
     setLoading(true);
     setLoadError("");
-    supabase
-      .from("products")
-      .select("id,name,price,product_images(storage_path,sort_order),product_variants(id,name,sku,price,stock_quantity)")
-      .in("id", ids)
-      .eq("is_published", true)
-      .then(({ data, error }) => {
+
+    void (async () => {
+      try {
+        const { data, error } = await supabase
+          .from("products")
+          .select("id,name,price,product_images(storage_path,sort_order),product_variants(id,name,sku,price,stock_quantity)")
+          .in("id", ids)
+          .eq("is_published", true);
+
         if (!active) return;
         if (error) {
           setLoadError("Your bag could not be loaded. Please try again.");
           setProducts([]);
           return;
         }
+
         const mapped = (data || []).map((product) => {
           const firstImage = [...(product.product_images || [])].sort((a, b) => a.sort_order - b.sort_order)[0];
           return {
@@ -101,13 +105,12 @@ export function BagWidget() {
           };
         });
         setProducts(mapped);
-      })
-      .catch(() => {
+      } catch {
         if (active) setLoadError("Your bag could not be loaded. Please try again.");
-      })
-      .finally(() => {
+      } finally {
         if (active) setLoading(false);
-      });
+      }
+    })();
 
     return () => { active = false; };
   }, [open, cart, supabase]);
