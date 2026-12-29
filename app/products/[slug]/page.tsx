@@ -14,7 +14,7 @@ async function getProduct(slug: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("products")
-    .select("id,name,slug,sku,short_description,description,product_type,price,compare_at_price,currency,stock_quantity,track_inventory,is_featured,seo_title,seo_description,categories(name),product_images(id,storage_path,alt_text,sort_order),product_variants(id,name,options,price,stock_quantity,is_active)")
+    .select("id,name,slug,sku,short_description,description,product_type,price,compare_at_price,currency,stock_quantity,track_inventory,is_featured,seo_title,seo_description,categories(name),product_images(id,storage_path,alt_text,sort_order),product_variants(id,name,sku,options,price,stock_quantity,is_active)")
     .eq("slug", slug)
     .eq("is_published", true)
     .maybeSingle();
