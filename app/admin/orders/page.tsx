@@ -12,7 +12,7 @@ export default async function AdminOrdersPage() {
   const { data: adminRole, error: roleError } = await supabase.from("user_roles").select("role").eq("user_id", user.id).eq("role", "admin").maybeSingle();
   if (roleError || !adminRole) redirect("/account");
   const { data, error } = await supabase.from("orders")
-    .select("id,order_number,customer_name,customer_email,customer_phone,total,status,payment_status,created_at,delivery_address,order_items(id,product_name,quantity,unit_price,line_total,variant_details)")
+    .select("id,order_number,customer_name,customer_email,customer_phone,total,status,payment_status,payment_attention_required,payment_attention_note,created_at,delivery_address,order_items(id,product_name,quantity,unit_price,line_total,variant_details),payments(id,provider,provider_reference,amount,currency,status,paid_at,created_at)")
     .order("created_at", { ascending: false }).limit(100);
   if (error) throw new Error("Unable to load orders: " + error.message);
   return <main className="min-h-screen bg-[#f7f6f5] px-5 py-7 text-[#171719] sm:px-8 lg:px-10"><div className="mx-auto max-w-6xl">
