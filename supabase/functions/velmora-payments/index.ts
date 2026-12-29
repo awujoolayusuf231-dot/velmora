@@ -14,17 +14,17 @@ const admin = SUPABASE_URL && ADMIN_KEY
   ? createClient(SUPABASE_URL, ADMIN_KEY, { auth: { persistSession: false, autoRefreshToken: false } })
   : null;
 
+function getFrontendOrigin(origin: string) {
+  if (origin === SITE_URL || origin === "http://localhost:3000") return origin;
+  try {
+    const host = new URL(origin).hostname;
+    if (host.endsWith(".vercel.app") && (host.startsWith("velmora-") || host === "velmora.vercel.app")) return origin;
+  } catch { /* Use the configured production origin for unknown origins. */ }
+  return SITE_URL;
+}
+
 function json(data: unknown, status = 200, origin = "") {
-  const allowedOrigin = origin && (
-    origin === SITE_URL ||
-    origin === "http://localhost:3000" ||
-    (() => {
-      try {
-        const host = new URL(origin).hostname;
-        return host.endsWith(".vercel.app") && (host.startsWith("velmora-") || host === "velmora.vercel.app");
-      } catch { return false; }
-    })()
-  ) ? origin : SITE_URL;
+  const allowedOrigin = getFrontendOrigin(origin);
   return new Response(JSON.stringify(data), {
     status,
     headers: {
@@ -155,7 +155,7 @@ async function settleVerifiedTransaction(reference: string, data: Record<string,
   return settled as Record<string, unknown>;
 }
 
-async function handleInitialize(userId: string, body: Record<string, unknown>) {
+async function handleInitialize(userId: string, body: Record<string, unknown>, origin: string) {
   if (!admin) return { error: "Payment service is not configured." , status: 503 };
   if (!PAYSTACK_SECRET_KEY) return { error: "Paystack test credentials have not been added yet.", status: 503 };
   const orderId = typeof body.order_id === "string" ? body.order_id : "";
@@ -187,7 +187,7 @@ async function handleInitialize(userId: string, body: Record<string, unknown>) {
       amount: String(amountKobo),
       currency: "NGN",
       reference,
-      callback_url: `${SITE_URL}/payment/callback`,
+      callback_url: `${getFrontendOrigin(origin)}/payment/callback`,
       metadata: {
         order_id: attempt.order_id,
         order_number: attempt.order_number,
@@ -317,7 +317,7 @@ Deno.serve(async (request: Request) => {
 
   try {
     if (action === "initialize") {
-      const result = await handleInitialize(userData.user.id, body);
+      const result = await handleInitialize(userData.user.id, body, origin);
       return json(result.data ?? { error: result.error }, result.status, origin);
     }
     if (action === "verify") {
