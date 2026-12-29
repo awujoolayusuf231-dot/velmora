@@ -349,7 +349,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
                   </div>
                 ))}</div>
                 <div className="delivery-disclosure"><Truck size={18}/><p><strong>Delivery fee is not included.</strong> Velmora will contact you to coordinate delivery. The delivery fee will be communicated separately by the delivery partner before dispatch.</p></div>
-                <div className="cart-summary"><div><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><div><span>Delivery</span><strong>Communicated separately</strong></div><button className="primary-button checkout-button" onClick={() => setNotice("Secure checkout will be enabled after payment integration.")}>Continue to checkout <ArrowRight size={17}/></button><small>Taxes, where applicable, will be shown before payment.</small></div>
+                <div className="cart-summary"><div><span>Subtotal</span><strong>{money(cartTotal)}</strong></div><div><span>Delivery</span><strong>Communicated separately</strong></div><Link href="/checkout" className="primary-button checkout-button" onClick={() => setCartOpen(false)}>Continue to checkout <ArrowRight size={17}/></Link><small>Taxes, where applicable, will be shown before payment.</small></div>
               </>
             ) : <div className="empty-state cart-empty"><ShoppingBag size={30}/><h3>Your bag is waiting</h3><p>Discover something useful for your everyday.</p><button className="primary-button" onClick={() => setCartOpen(false)}>Continue shopping</button></div>}
           </aside>
