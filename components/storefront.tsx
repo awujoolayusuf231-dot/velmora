@@ -148,10 +148,6 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
       <div className="announcement">
         <span>Shopping across Nigeria · Delivery fee is communicated separately before dispatch</span>
       </div>
-      <div className="preview-notice">
-        Product catalogue updates from Velmora inventory. Online ordering will open after payment and delivery setup.
-      </div>
-
       <header className="site-header">
         <button className="icon-button mobile-menu-trigger" aria-label="Open menu" onClick={() => setMobileMenu(true)}><Menu size={22}/></button>
         <a href="#" className="wordmark" aria-label="Velmora home">velmora<span>.</span></a>
@@ -163,7 +159,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
         </nav>
         <div className="header-actions">
           <button className="icon-button search-trigger" aria-label="Search products" onClick={() => setSearchOpen((v) => !v)}><Search size={21}/></button>
-          <a className="header-account" href="#account">Account</a>
+          <Link className="header-account" href="/account">Account</Link>
           <button className="icon-button wishlist-trigger" aria-label="Wishlist" onClick={() => setNotice("Wishlist is ready for your account setup")}><Heart size={21}/></button>
           <button className="bag-button" onClick={() => setCartOpen(true)} aria-label={`Shopping bag, ${cartCount} items`}>
             <ShoppingBag size={19}/><span className="bag-label">Bag</span><span className="bag-count">{cartCount}</span>
@@ -186,8 +182,8 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
             <div className="drawer-heading"><span className="wordmark">velmora<span>.</span></span><button className="icon-button" onClick={() => setMobileMenu(false)} aria-label="Close menu"><X/></button></div>
             <button onClick={() => chooseCategory("All products")}>Shop all <ChevronRight/></button>
             {collectionCategories.map((category) => <button key={category.name} onClick={() => chooseCategory(category.name)}>{category.name}<ChevronRight/></button>)}
-            <a href="#about" onClick={() => setMobileMenu(false)}>About Velmora</a>
-            <a href="#contact" onClick={() => setMobileMenu(false)}>Contact & support</a>
+            <Link href="/about/our-story" onClick={() => setMobileMenu(false)}>About Velmora</Link>
+            <Link href="/customer-care/contact-us" onClick={() => setMobileMenu(false)}>Contact & support</Link>
           </div>
         </div>
       )}
@@ -320,10 +316,10 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
 
       <footer className="site-footer" id="about">
         <div className="footer-main">
-          <div className="footer-brand"><a href="#" className="wordmark">velmora<span>.</span></a><p>Thoughtfully selected products for a better everyday.</p><div className="social-links"><a href="#contact" aria-label="Instagram">ig</a><a href="#contact" aria-label="Facebook">f</a><a href="#contact" aria-label="TikTok">tk</a></div></div>
-          <div className="footer-column"><strong>Explore</strong><a href="#shop">Shop all</a><a href="#collections">Collections</a><a href="#digital">Digital essentials</a><a href="#featured">Featured</a></div>
-          <div className="footer-column"><strong>Customer care</strong><a href="#contact">Contact us</a><a href="#contact">Delivery information</a><a href="#contact">Returns & refunds</a><a href="#contact">FAQs</a></div>
-          <div className="footer-column"><strong>About Velmora</strong><a href="#about">Our story</a><a href="#about">Why Velmora</a><a href="#contact">Privacy policy</a><a href="#contact">Terms & conditions</a></div>
+          <div className="footer-brand"><Link href="/" className="wordmark">velmora<span>.</span></Link><p>Thoughtfully selected products for a better everyday.</p></div>
+          <div className="footer-column"><strong>Explore</strong><Link href="/explore/shop-all">Shop all</Link><Link href="/explore/collections">Collections</Link><Link href="/explore/digital-essentials">Digital essentials</Link><Link href="/explore/featured">Featured</Link></div>
+          <div className="footer-column"><strong>Customer care</strong><Link href="/customer-care/contact-us">Contact us</Link><Link href="/customer-care/delivery-information">Delivery information</Link><Link href="/customer-care/returns-refunds">Returns & refunds</Link><Link href="/customer-care/faqs">FAQs</Link></div>
+          <div className="footer-column"><strong>About Velmora</strong><Link href="/about/our-story">Our story</Link><Link href="/about/why-velmora">Why Velmora</Link><Link href="/about/privacy-policy">Privacy policy</Link><Link href="/about/terms-conditions">Terms & conditions</Link></div>
         </div>
         <div className="footer-bottom"><span>© {new Date().getFullYear()} Velmora. All rights reserved.</span><span>Thoughtfully selected. Made for everyday.</span></div>
       </footer>
@@ -332,7 +328,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
         <a href="#" className="mobile-nav-active"><ShoppingBag size={20}/><span>Home</span></a>
         <a href="#shop"><Search size={20}/><span>Shop</span></a>
         <button onClick={() => setCartOpen(true)}><ShoppingBag size={20}/><span>Bag {cartCount > 0 ? `(${cartCount})` : ""}</span></button>
-        <a href="#account"><Heart size={20}/><span>Saved</span></a>
+        <Link href="/account"><Heart size={20}/><span>Account</span></Link>
       </nav>
 
       {cartOpen && (
