@@ -2,6 +2,8 @@ import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { NotificationBell } from "@/components/notification-bell";
+import { PushNotificationSettings } from "@/components/push-notification-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -39,9 +41,10 @@ export default async function AccountPage() {
   return (
     <main className="min-h-screen bg-[#faf8f7] px-5 py-8 text-[#171719] sm:px-8">
       <div className="mx-auto max-w-5xl">
-        <header className="flex flex-wrap items-center justify-between gap-4"><Link href="/" className="text-3xl font-black tracking-[-.08em]">velmora<span className="text-[#c9142d]">.</span></Link><div className="flex items-center gap-3"><Link href="/account/orders" className="text-sm font-semibold text-[#c9142d]">My orders</Link><form action="/auth/signout" method="post"><button className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold">Sign out</button></form></div></header>
+        <header className="flex flex-wrap items-center justify-between gap-4"><Link href="/" className="text-3xl font-black tracking-[-.08em]">velmora<span className="text-[#c9142d]">.</span></Link><div className="flex items-center gap-3"><NotificationBell/><Link href="/account/orders" className="text-sm font-semibold text-[#c9142d]">My orders</Link><form action="/auth/signout" method="post"><button className="rounded-lg border border-neutral-300 bg-white px-4 py-2 text-sm font-semibold">Sign out</button></form></div></header>
         <section className="mt-10 rounded-2xl border border-neutral-200 bg-white p-7 shadow-sm sm:p-9">
-          <p className="text-xs font-bold uppercase tracking-[.2em] text-[#c9142d]">Customer account</p>
+          <PushNotificationSettings />
+          <p className="mt-7 text-xs font-bold uppercase tracking-[.2em] text-[#c9142d]">Customer account</p>
           <h1 className="mt-3 text-3xl font-semibold">Welcome{profile?.full_name ? `, ${profile.full_name}` : ""}.</h1>
           <p className="mt-2 text-sm text-neutral-500">{user.email}</p>
           <div className="mt-8 grid gap-8 md:grid-cols-[1fr_1fr]">
