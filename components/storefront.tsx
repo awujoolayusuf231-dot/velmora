@@ -284,7 +284,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
                 <div className="product-image-wrap">
                   <Link href={`/products/${product.slug}`} aria-label={`View ${product.name}`}><Image src={product.image} alt={product.name} fill sizes="(max-width: 700px) 50vw, (max-width: 1100px) 33vw, 25vw"/></Link>
                   <span className="product-badge">Featured</span>
-                  <button className="quick-add" onClick={() => addToCart(product)}><Plus size={17}/> Quick add</button>
+                  {product.variants.length ? <Link className="quick-add" href={"/products/" + product.slug}><Plus size={17}/> Choose options</Link> : <button className="quick-add" onClick={() => addToCart(product)}><Plus size={17}/> Quick add</button>}
                 </div>
                 <div className="product-info">
                   <span className="product-category">{product.category}</span>
