@@ -18,7 +18,7 @@ const nextConfig: NextConfig = {
     ],
     formats: ["image/avif", "image/webp"],
   },
-  async headers() {
+  async rewrites() {\n    return [{ source: "/firebase-messaging-sw.js", destination: "/api/firebase-messaging-sw" }];\n  },\n  async headers() {
     return [
       {
         source: "/:path*",
