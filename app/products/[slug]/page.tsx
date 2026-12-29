@@ -94,7 +94,7 @@ export default async function ProductPage({ params }: PageProps) {
   return (
     <main className="min-h-screen bg-[#fcfbfa] text-[#171719]">
       <div className="bg-[#c9142d] px-4 py-2 text-center text-[10px] tracking-wide text-white sm:text-xs">Shopping across Nigeria · Delivery fee is communicated separately before dispatch</div>
-      <header className="flex h-[76px] items-center justify-between border-b border-neutral-200 bg-white px-5 sm:px-10">
+      <header className="sticky top-0 z-50 flex h-[76px] items-center justify-between border-b border-neutral-200 bg-white/95 px-5 shadow-sm backdrop-blur sm:px-10">
         <Link href="/" className="text-3xl font-bold tracking-[-.08em] text-[#171719]">velmora<span className="text-[#c9142d]">.</span></Link>
         <nav className="flex items-center gap-5 text-xs font-semibold text-neutral-600"><Link href="/#shop" className="hover:text-[#c9142d]">Shop all</Link><Link href="/#collections" className="hover:text-[#c9142d]">Collections</Link><Link href="/#featured" className="hover:text-[#c9142d]">Featured</Link></nav>
         <div className="flex items-center gap-2"><BagWidget/><Link href="/#shop" className="hidden border border-neutral-200 px-4 py-2 text-xs font-semibold hover:border-[#c9142d] sm:inline-flex">Continue shopping</Link></div>
