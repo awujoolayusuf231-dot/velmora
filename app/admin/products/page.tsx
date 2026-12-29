@@ -14,7 +14,7 @@ export default async function AdminProductsPage() {
   if (roleError || !adminRole) redirect("/account");
 
   const [productResult, categoryResult] = await Promise.all([
-    supabase.from("products").select("*, categories(name), product_images(id,storage_path,alt_text,sort_order)").order("created_at", { ascending: false }),
+    supabase.from("products").select("*, categories(name), product_images(id,storage_path,alt_text,sort_order), product_variants(id,product_id,name,sku,options,price,stock_quantity,is_active)").order("created_at", { ascending: false }),
     supabase.from("categories").select("id,name").order("name", { ascending: true }),
   ]);
 
