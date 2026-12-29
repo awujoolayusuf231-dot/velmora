@@ -282,3 +282,48 @@ a { color: inherit; text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+/* Mobile-first collection rail and app-like launch experience */
+.category-rail-hint { display: none; }
+.pwa-launch { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; background: #fff; color: var(--ink); animation: launchFade .28s ease both; }
+.pwa-launch-inner { display: flex; flex-direction: column; align-items: center; gap: 13px; animation: launchRise .65s cubic-bezier(.2,.75,.25,1) both; }
+.pwa-launch-mark { font-size: 48px; font-weight: 900; letter-spacing: -.09em; }
+.pwa-launch-mark span { color: var(--red); }
+.pwa-launch-line { width: 38px; height: 2px; background: var(--red); transform-origin: left; animation: launchLine .7s .2s ease both; }
+.pwa-launch-caption { font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: #888; }
+.pwa-install { position: fixed; z-index: 45; right: 16px; bottom: 82px; border: 0; border-radius: 999px; padding: 11px 15px; background: var(--red); color: white; box-shadow: 0 8px 24px rgba(120,0,20,.22); font-size: 11px; font-weight: 800; }
+@keyframes launchFade { from { opacity: 1; } to { opacity: 1; } }
+@keyframes launchRise { from { opacity: 0; transform: translateY(13px) scale(.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@keyframes launchLine { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (max-width: 760px) {
+  .collections-section { overflow: hidden; }
+  .category-grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(72%, 1fr); grid-template-columns: none; gap: 12px; overflow-x: auto; overflow-y: hidden; padding: 2px 18px 12px; margin: 0 -18px; scroll-snap-type: x mandatory; overscroll-behavior-inline: contain; scrollbar-width: none; }
+  .category-grid::-webkit-scrollbar { display: none; }
+  .category-card { scroll-snap-align: start; aspect-ratio: 1.16; height: auto; }
+  .category-copy { left: 17px; bottom: 18px; }
+  .category-copy strong { font-size: 16px; max-width: 190px; }
+  .category-copy small { font-size: 9px; }
+  .category-arrow { right: 13px; bottom: 14px; }
+  .pwa-install { bottom: calc(78px + env(safe-area-inset-bottom)); }
+  .site-shell { padding-bottom: env(safe-area-inset-bottom); }
+}
+@media (prefers-reduced-motion: reduce) { .pwa-launch, .pwa-launch-inner, .pwa-launch-line { animation: none !important; } }
+
+/* Premium Velmora PWA install invitation */
+.pwa-install-backdrop { position: fixed; inset: 0; z-index: 190; display: grid; place-items: center; padding: 22px; background: rgba(17,17,19,.48); backdrop-filter: blur(5px); animation: installFade .22s ease both; }
+.pwa-install-dialog { position: relative; width: min(100%, 390px); padding: 32px 27px 25px; border-radius: 22px; background: #fff; color: #171719; box-shadow: 0 24px 80px rgba(0,0,0,.2); text-align: center; animation: installRise .35s cubic-bezier(.2,.75,.25,1) both; }
+.pwa-install-close { position: absolute; top: 13px; right: 13px; width: 35px; height: 35px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #f4f4f4; color: #444; }
+.pwa-install-icon { width: 58px; height: 58px; margin: 0 auto 17px; display: grid; place-items: center; border-radius: 17px; background: #c9142d; color: white; }
+.pwa-install-icon > span { font-size: 33px; font-weight: 850; letter-spacing: -.1em; padding-right: 4px; }
+.pwa-install-icon > span > span { color: #fff; }
+.pwa-install-kicker { color: #c9142d; font-size: 9px; font-weight: 800; letter-spacing: .2em; }
+.pwa-install-dialog h2 { margin: 9px 0 8px; font-size: 25px; line-height: 1.12; letter-spacing: -.045em; }
+.pwa-install-dialog p { margin: 0 auto 20px; max-width: 290px; color: #707075; font-size: 13px; line-height: 1.65; }
+.pwa-install-action { width: 100%; min-height: 47px; display: flex; align-items: center; justify-content: center; gap: 9px; border: 0; border-radius: 999px; background: #c9142d; color: #fff; font-size: 13px; font-weight: 750; }
+.pwa-install-help { display: grid; gap: 11px; padding: 14px; border-radius: 13px; background: #f7f7f7; color: #555; font-size: 12px; line-height: 1.5; text-align: left; }
+.pwa-install-help span { display: flex; align-items: center; gap: 8px; }
+.pwa-install-help svg { flex: 0 0 auto; color: #c9142d; }
+.pwa-install-later { margin-top: 15px; padding: 8px 14px; border: 0; background: transparent; color: #777; font-size: 12px; }
+@keyframes installFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes installRise { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .pwa-install-backdrop, .pwa-install-dialog { animation: none !important; } }
