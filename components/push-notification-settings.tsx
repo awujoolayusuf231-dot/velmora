@@ -12,6 +12,7 @@ declare global {
       messaging: () => {
         isSupported?: () => Promise<boolean>;
         getToken: (options: { vapidKey: string; serviceWorkerRegistration: ServiceWorkerRegistration }) => Promise<string>;
+        onMessage: (callback: (payload: { notification?: { title?: string; body?: string; icon?: string }; data?: Record<string, string> }) => void) => () => void;
       };
     };
   }
@@ -74,6 +75,22 @@ export function PushNotificationSettings() {
       if (messaging.isSupported && !(await messaging.isSupported())) throw new Error("Firebase messaging is not supported in this browser.");
       const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
       await navigator.serviceWorker.ready;
+      // Foreground FCM messages do not display automatically. Ask the service
+      // worker to show a system notification while the Velmora tab is open.
+      messaging.onMessage(async (payload) => {
+        if (Notification.permission !== "granted") return;
+        const title = payload.notification?.title || payload.data?.title || "Velmora update";
+        const body = payload.notification?.body || payload.data?.body || "You have a new update.";
+        const href = payload.data?.href || "/account";
+        const safeHref = href.startsWith("/") ? href : "/account";
+        const activeRegistration = await navigator.serviceWorker.ready;
+        await activeRegistration.showNotification(title, {
+          body,
+          icon: payload.notification?.icon || "/icon-192.png",
+          data: { href: safeHref },
+          tag: payload.data?.notification_id || undefined,
+        });
+      });
       const token = await messaging.getToken({
         vapidKey: browserConfig.vapidKey,
         serviceWorkerRegistration: registration,
