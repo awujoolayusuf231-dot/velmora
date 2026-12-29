@@ -21,7 +21,10 @@ Velmora is a single-owner retail ecommerce store for physical and digital produc
 ## Important launch safeguards
 
 - The initial storefront catalogue is demonstration content. Replace it with verified Velmora stock and prices before accepting live orders.
-- Checkout and payment capture must remain disabled until server-side Paystack verification, order persistence, inventory reservation and webhook handling are implemented and tested.
+- Paystack payment initialization, server-side verification and signed webhook settlement are implemented in the `velmora-payments` Supabase Edge Function. Keep checkout in test mode until sandbox payments and webhook delivery have been verified end to end.
+- Add `PAYSTACK_SECRET_KEY` (test key first), `PAYSTACK_WEBHOOK_SECRET` and `VELMORA_SITE_URL` to Supabase Edge Function Secrets. Never add these to Vercel `NEXT_PUBLIC_` variables or source control.
+- Configure the Paystack webhook URL as `https://szcpcthvhxlwasvmkvie.supabase.co/functions/v1/velmora-payments`.
+- Successful payments are independently verified against Paystack before the order is marked paid. Inventory is deducted once, after verification. Stock mismatches and duplicate successful charges are flagged for admin review.
 - Never expose Supabase secret/service-role keys or Paystack secret keys to the browser.
 - Every exposed Supabase table must have Row Level Security enabled and reviewed.
 - Admin access must be based on trusted server-side role data, never user-editable profile metadata.
@@ -32,4 +35,4 @@ The delivery fee is not included in the product price or online checkout total. 
 
 ## Current status
 
-The repository starts with the responsive storefront experience. Database-backed catalogue, customer authentication, checkout, payment verification, admin operations and live deployment configuration are to be connected in subsequent implementation steps.
+The repository includes the responsive storefront, Supabase-backed catalogue and authentication, admin product management, five-photo product galleries, product variants, customer checkout, order confirmation, admin order management and the Paystack payment integration. Paystack credentials and the sandbox end-to-end test remain the final setup steps before enabling payments in production.
