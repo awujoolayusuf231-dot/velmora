@@ -34,14 +34,14 @@ export function ProductManager({ initialProducts, categories: initialCategories 
   const [notice, setNotice] = useState("");
   const [search, setSearch] = useState("");
   const [newCategory, setNewCategory] = useState("");
-  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [variantDrafts, setVariantDrafts] = useState<VariantDraft[]>([]);
 
   const visibleProducts = products.filter((p) => (p.name + " " + (p.sku || "")).toLowerCase().includes(search.toLowerCase()));
-  const openNew = () => { setEditing(null); setImageFile(null); setVariantDrafts([]); setFormOpen(true); };
+  const openNew = () => { setEditing(null); setImageFiles([]); setVariantDrafts([]); setNotice(""); setFormOpen(true); };
   const openEdit = (product: Product) => {
     setEditing(product);
-    setImageFile(null);
+    setImageFiles([]);
     setVariantDrafts((product.product_variants || []).map((variant) => ({
       id: variant.id, name: variant.name, sku: variant.sku || "",
       optionsText: JSON.stringify(variant.options || {}, null, 2),
@@ -83,6 +83,16 @@ export function ProductManager({ initialProducts, categories: initialCategories 
         }
       }
       validatedVariants.push({ id: variant.id, name: variantName, sku: variant.sku.trim() || null, options, price: variantPrice, stock_quantity: variantStock, is_active: variant.isActive });
+    }
+    const currentImageCount = editing?.product_images?.length || 0;
+    if (currentImageCount + imageFiles.length < 5) {
+      setNotice(`Every product needs at least 5 product photos. This product has ${currentImageCount} saved; add ${Math.max(0, 5 - currentImageCount)} more before saving.`);
+      return;
+    }
+    const invalidImage = imageFiles.find((file) => !["image/jpeg", "image/png", "image/webp", "image/avif"].includes(file.type) || file.size > 5 * 1024 * 1024);
+    if (invalidImage) {
+      setNotice("Each product photo must be JPG, PNG, WebP or AVIF and 5 MB or smaller.");
+      return;
     }
     setBusy(true); setNotice("");
     const payload = {
@@ -133,24 +143,37 @@ export function ProductManager({ initialProducts, categories: initialCategories 
         }
       }
 
-      if (imageFile && productId) {
-        if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(imageFile.type)) throw new Error("Use a JPG, PNG, WebP or AVIF image.");
-        if (imageFile.size > 5 * 1024 * 1024) throw new Error("Product images must be 5 MB or smaller.");
-        const extension = imageFile.name.split(".").pop()?.toLowerCase() || "jpg";
-        const path = `${productId}/${crypto.randomUUID()}.${extension}`;
-        const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, imageFile, { contentType: imageFile.type, upsert: false });
-        if (uploadError) throw uploadError;
-        const { error: imageError } = await supabase.from("product_images").insert({
-          product_id: productId, storage_path: path, alt_text: name, sort_order: editing?.product_images.length || 0,
-        });
-        if (imageError) {
-          await supabase.storage.from(BUCKET).remove([path]);
-          throw imageError;
+      if (imageFiles.length > 0 && productId) {
+        const uploadedPaths: string[] = [];
+        try {
+          const imageRows = [];
+          for (const [index, file] of imageFiles.entries()) {
+            const extension = file.name.split(".").pop()?.toLowerCase() || "jpg";
+            const path = `${productId}/${crypto.randomUUID()}.${extension}`;
+            const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, file, {
+              contentType: file.type,
+              cacheControl: "3600",
+              upsert: false,
+            });
+            if (uploadError) throw uploadError;
+            uploadedPaths.push(path);
+            imageRows.push({
+              product_id: productId,
+              storage_path: path,
+              alt_text: `${name} - image ${(editing?.product_images.length || 0) + index + 1}`,
+              sort_order: (editing?.product_images.length || 0) + index,
+            });
+          }
+          const { error: imageError } = await supabase.from("product_images").insert(imageRows);
+          if (imageError) throw imageError;
+        } catch (uploadError) {
+          if (uploadedPaths.length) await supabase.storage.from(BUCKET).remove(uploadedPaths);
+          throw uploadError;
         }
       }
 
       setNotice(editing ? "Product updated successfully." : "Product created successfully.");
-      setFormOpen(false); setEditing(null); setImageFile(null); setVariantDrafts([]);
+      setFormOpen(false); setEditing(null); setImageFiles([]); setVariantDrafts([]);
       await refreshProducts();
       router.refresh();
     } catch (error) {
@@ -184,6 +207,10 @@ export function ProductManager({ initialProducts, categories: initialCategories 
   }
 
   async function togglePublished(product: Product) {
+    if (!product.is_published && (product.product_images?.length || 0) < 5) {
+      setNotice(`Add at least 5 product photos before publishing. This product currently has ${product.product_images?.length || 0}.`);
+      return;
+    }
     setBusy(true); setNotice("");
     const { error } = await supabase.from("products").update({ is_published: !product.is_published, updated_at: new Date().toISOString() }).eq("id", product.id);
     if (error) setNotice(error.message);
@@ -236,7 +263,7 @@ export function ProductManager({ initialProducts, categories: initialCategories 
                   return <tr key={product.id} className="border-b border-neutral-100 last:border-0">
                     <td className="py-4"><div className="flex items-center gap-3">
                       <div className="relative h-14 w-12 overflow-hidden rounded-lg bg-neutral-100">{imageUrl ? <Image src={imageUrl} alt={firstImage?.alt_text || product.name} fill sizes="48px" className="object-cover"/> : <div className="grid h-full place-items-center text-neutral-300"><ImagePlus size={18}/></div>}</div>
-                      <div><p className="font-semibold">{product.name}</p><p className="mt-1 text-xs text-neutral-400">{product.sku || product.slug}</p></div>
+                      <div><p className="font-semibold">{product.name}</p><p className="mt-1 text-xs text-neutral-400">{product.sku || product.slug}</p><p className={`mt-1 text-[10px] font-medium ${product.product_images.length >= 5 ? "text-emerald-700" : "text-red-600"}`}>{product.product_images.length} product photo(s) · 5 minimum</p></div>
                     </div></td>
                     <td className="py-4 text-neutral-500">{product.categories?.name || "Uncategorised"}</td>
                     <td className="py-4 font-medium">{money(Number(product.price))}</td>
@@ -299,7 +326,30 @@ export function ProductManager({ initialProducts, categories: initialCategories 
               </div>}
               <p className="mt-3 text-[11px] leading-5 text-neutral-400">Example option details: {"{\"Color\":\"Black\",\"Size\":\"Large\"}"}. Removing a saved option makes it inactive; it is not deleted from the database.</p>
             </section>
-            <label className="text-xs font-semibold text-neutral-600 sm:col-span-2">Product image (JPG, PNG, WebP or AVIF; max 5 MB)<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>setImageFile(e.target.files?.[0] || null)} className="mt-2 block w-full rounded-lg border border-dashed border-neutral-300 p-3 text-sm font-normal"/>{editing?.product_images?.length ? <span className="mt-1 block font-normal text-neutral-400">{editing.product_images.length} image(s) already uploaded. Add another image if needed.</span> : null}</label>
+            <section className="sm:col-span-2 rounded-xl border border-neutral-200 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div><h3 className="text-sm font-semibold text-neutral-800">Product photo gallery <span className="text-[#c9142d]">*</span></h3><p className="mt-1 text-xs leading-5 text-neutral-500">Upload at least 5 product photos. These are separate from colour, size or other product variants.</p></div>
+                <span className={`rounded-full px-3 py-1 text-xs font-bold ${(editing?.product_images.length || 0) + imageFiles.length >= 5 ? "bg-emerald-50 text-emerald-700" : "bg-red-50 text-red-700"}`}>{(editing?.product_images.length || 0) + imageFiles.length}/5 minimum</span>
+              </div>
+              {editing?.product_images?.length ? <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
+                {[...editing.product_images].sort((a,b)=>a.sort_order-b.sort_order).map((photo,index) => {
+                  const url = supabase.storage.from(BUCKET).getPublicUrl(photo.storage_path).data.publicUrl;
+                  return <div key={photo.id} className="relative aspect-square overflow-hidden rounded-lg bg-neutral-100">
+                    <Image src={url} alt={photo.alt_text || editing.name} fill sizes="120px" className="object-cover"/>
+                    <span className="absolute bottom-1 left-1 rounded bg-black/65 px-1.5 py-0.5 text-[10px] font-semibold text-white">{index + 1}</span>
+                  </div>;
+                })}
+              </div> : <p className="mt-4 rounded-lg bg-neutral-50 px-3 py-4 text-xs text-neutral-500">No product photos uploaded yet.</p>}
+              <label className="mt-4 block text-xs font-semibold text-neutral-600">Add product photos (select 5 or more at once; JPG, PNG, WebP or AVIF; max 5 MB each)
+                <input type="file" multiple accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => setImageFiles(Array.from(event.target.files || []))} className="mt-2 block w-full rounded-lg border border-dashed border-neutral-300 p-3 text-sm font-normal"/>
+              </label>
+              {imageFiles.length > 0 && <div className="mt-3 rounded-lg bg-neutral-50 p-3">
+                <p className="text-xs font-semibold text-neutral-700">{imageFiles.length} new photo(s) selected</p>
+                <ul className="mt-2 grid gap-1 text-[11px] text-neutral-500 sm:grid-cols-2">{imageFiles.map((file,index)=><li key={file.name + "-" + index} className="truncate">{index+1}. {file.name}</li>)}</ul>
+                <button type="button" onClick={() => setImageFiles([])} className="mt-2 text-xs font-semibold text-[#c9142d]">Clear selected photos</button>
+              </div>}
+              <p className="mt-3 text-[11px] leading-5 text-neutral-400">All 5 photos will appear in the product detail gallery. Variant options are managed separately below.</p>
+            </section>
             <div className="flex flex-wrap gap-5 sm:col-span-2">
               <label className="flex items-center gap-2 text-xs font-medium"><input type="checkbox" name="track_inventory" defaultChecked={editing?.track_inventory ?? true}/> Track inventory</label>
               <label className="flex items-center gap-2 text-xs font-medium"><input type="checkbox" name="is_featured" defaultChecked={editing?.is_featured ?? false}/> Featured product</label>
