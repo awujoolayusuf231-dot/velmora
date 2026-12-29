@@ -14,7 +14,7 @@ export default async function HomePage() {
     supabase
       .from("products")
       .select(
-        "id,name,slug,price,compare_at_price,product_type,stock_quantity,track_inventory,short_description,description,is_featured,created_at,categories(name),product_images(storage_path,alt_text,sort_order)",
+        "id,name,slug,price,compare_at_price,product_type,stock_quantity,track_inventory,short_description,description,is_featured,created_at,categories(name),product_images(storage_path,alt_text,sort_order),product_variants(id,name,price,stock_quantity)",
       )
       .eq("is_published", true)
       .order("created_at", { ascending: false }),
@@ -54,6 +54,7 @@ export default async function HomePage() {
       image,
       description: product.short_description || product.description || "",
       is_featured: product.is_featured,
+      variants: (product.product_variants || []).map((variant) => ({ id: variant.id, name: variant.name, price: variant.price == null ? null : Number(variant.price), stock_quantity: variant.stock_quantity })),
     };
   });
 
