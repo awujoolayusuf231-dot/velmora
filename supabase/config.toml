@@ -1,0 +1,3 @@
+# The payment function authenticates customer JWTs in its handler and verifies Paystack webhook signatures.
+[functions.velmora-payments]
+verify_jwt = false
