@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Boxes, ClipboardList, FolderTree, Users, ArrowUpRight, ShieldCheck } from "lucide-react";
 import { NotificationBell } from "@/components/notification-bell";
+import { PushNotificationSettings } from "@/components/push-notification-settings";
 
 export const dynamic = "force-dynamic";
 
@@ -47,7 +48,7 @@ export default async function AdminPage() {
       <section className="px-5 py-7 sm:px-8 lg:ml-64 lg:px-10">
         <header className="flex flex-wrap items-center justify-between gap-4">
           <div><p className="text-xs font-bold uppercase tracking-[.2em] text-[#c9142d]">Store control centre</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">Overview</h1><p className="mt-1 text-sm text-neutral-500">Signed in as {user.email}</p></div>
-          <div className="flex items-center gap-2"><NotificationBell/><Link href="/" className="rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold">View store</Link><form action="/auth/signout" method="post"><button className="rounded-lg bg-[#c9142d] px-4 py-2.5 text-sm font-semibold text-white">Sign out</button></form></div>
+          <div className="flex items-center gap-2"><NotificationBell audience="admin"/><Link href="/" className="rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-semibold">View store</Link><form action="/auth/signout" method="post"><button className="rounded-lg bg-[#c9142d] px-4 py-2.5 text-sm font-semibold text-white">Sign out</button></form></div>
         </header>
         <div id="overview" className="mt-9 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {stats.map(({label,value,icon:Icon,href})=><a key={label} href={href} className="rounded-2xl border border-neutral-200 bg-white p-6 transition hover:-translate-y-0.5 hover:shadow-md"><div className="flex items-center justify-between"><span className="text-sm text-neutral-500">{label}</span><span className="rounded-xl bg-red-50 p-3 text-[#c9142d]"><Icon size={20}/></span></div><p className="mt-5 text-3xl font-semibold tabular-nums">{value}</p><span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-[#c9142d]">View section <ArrowUpRight size={13}/></span></a>)}
