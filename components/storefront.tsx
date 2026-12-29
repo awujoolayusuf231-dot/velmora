@@ -110,14 +110,15 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
     return categoryMatch && queryMatch;
   }), [activeCategory, search]);
 
-  const cartItems = Object.entries(cart).map(([lineKey, quantity]) => {
+  const cartItems = Object.entries(cart).flatMap(([lineKey, quantity]) => {
     const [productId, variantId] = lineKey.split("::");
     const product = products.find((item) => item.id === productId);
-    const variant = variantId ? product?.variants.find((item) => item.id === variantId) : undefined;
-    return { lineKey, product, variant, unitPrice: variant?.price ?? product?.price ?? 0, quantity };
-  }).filter((item) => item.product);
+    if (!product) return [];
+    const variant = variantId ? product.variants.find((item) => item.id === variantId) : undefined;
+    return [{ lineKey, product, variant, variantMissing: Boolean(variantId && !variant), unitPrice: variant?.price ?? product.price, quantity }];
+  });
   const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0);
-  const cartTotal = cartItems.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  const cartTotal = cartItems.reduce((sum, item) => sum + (item.variantMissing ? 0 : item.unitPrice * item.quantity), 0);
 
   function addToCart(product: Product) {
     if (product.variants.length) {
@@ -255,7 +256,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
                   <Link href={`/products/${product.slug}`} aria-label={`View ${product.name}`}><Image src={product.image} alt={product.name} fill sizes="(max-width: 700px) 50vw, (max-width: 1100px) 33vw, 25vw"/></Link>
                   {product.badge && <span className="product-badge">{product.badge}</span>}
                   <button className={`product-heart ${wishlist.includes(product.id) ? "is-liked" : ""}`} aria-label={wishlist.includes(product.id) ? "Remove from wishlist" : "Add to wishlist"} onClick={() => setWishlist((list) => list.includes(product.id) ? list.filter((id) => id !== product.id) : [...list, product.id])}><Heart size={18} fill={wishlist.includes(product.id) ? "currentColor" : "none"}/></button>
-                  {product.variants.length ? <Link className="quick-add" href={"/products/" + product.slug}><Plus size={17}/> Choose options</Link> : <button className="quick-add" onClick={() => addToCart(product)}><Plus size={17}/> Quick add</button>}
+                  {product.variants.length ? <Link className="quick-add" href={"/products/" + product.slug}><Plus size={17}/> Choose options</Link> : {product.variants.length ? <Link className="quick-add" href={"/products/" + product.slug}><Plus size={17}/> Choose options</Link> : <button className="quick-add" onClick={() => addToCart(product)}><Plus size={17}/> Quick add</button>}}
                 </div>
                 <div className="product-info">
                   <span className="product-category">{product.category}</span>
@@ -289,7 +290,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
                   <span className="product-category">{product.category}</span>
                   <h3><Link href={"/products/" + product.slug}>{product.name}</Link></h3>
                   <p>{product.description}</p>
-                  <div className="product-bottom"><strong>{money(product.price)}</strong><button onClick={() => addToCart(product)} aria-label={`Add ${product.name} to bag`}><ShoppingBag size={17}/></button></div>
+                  <div className="product-bottom"><strong>{money(product.price)}</strong>{product.variants.length ? <Link href={"/products/" + product.slug} aria-label={"Choose an option for " + product.name}><ChevronRight size={18}/></Link> : <button onClick={() => addToCart(product)} aria-label={`Add ${product.name} to bag`}><ShoppingBag size={17}/></button>}</div>
                 </div>
               </article>
             ))}
@@ -340,10 +341,10 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
             <div className="drawer-heading"><div><span className="section-kicker">YOUR SELECTION</span><h2>Your bag <span>({cartCount})</span></h2></div><button className="icon-button" onClick={() => setCartOpen(false)} aria-label="Close bag"><X/></button></div>
             {cartItems.length ? (
               <>
-                <div className="cart-list">{cartItems.map(({ lineKey, product, variant, unitPrice, quantity }) => (
+                <div className="cart-list">{cartItems.map(({ lineKey, product, variant, variantMissing, unitPrice, quantity }) => (
                   <div className="cart-row" key={lineKey}>
                     <div className="cart-thumb"><Image src={product.image} alt={product.name} fill sizes="90px"/></div>
-                    <div className="cart-product"><strong>{product.name}</strong>{variant && <small>Option: {variant.name}</small>}<span>{money(unitPrice)}</span><div className="quantity-control"><button onClick={() => updateQuantity(lineKey, -1)} aria-label="Decrease quantity"><Minus size={13}/></button><span>{quantity}</span><button onClick={() => updateQuantity(lineKey, 1)} aria-label="Increase quantity"><Plus size={13}/></button></div></div>
+                    <div className="cart-product"><strong>{product.name}</strong>{variant && <small>Option: {variant.name}</small>}{variantMissing && <small>This option is unavailable. Remove this item.</small>}<span>{money(unitPrice)}</span><div className="quantity-control"><button onClick={() => updateQuantity(lineKey, -1)} aria-label="Decrease quantity"><Minus size={13}/></button><span>{quantity}</span><button onClick={() => updateQuantity(lineKey, 1)} aria-label="Increase quantity"><Plus size={13}/></button></div></div>
                     <button className="remove-item" onClick={() => setCart((current) => { const next = { ...current }; delete next[lineKey]; return next; })} aria-label="Remove product"><X size={16}/></button>
                   </div>
                 ))}</div>
