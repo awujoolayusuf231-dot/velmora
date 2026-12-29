@@ -17,13 +17,9 @@ declare global {
   }
 }
 
-const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "",
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ?? "",
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "",
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ?? "",
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ?? "",
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID ?? "",
+type FirebaseBrowserConfig = {
+  config: Record<string, string>;
+  vapidKey: string;
 };
 
 function loadScript(src: string) {
@@ -57,24 +53,29 @@ export function PushNotificationSettings() {
       if (!("Notification" in window) || !("serviceWorker" in navigator) || !("PushManager" in window)) {
         throw new Error("This browser does not support web push notifications.");
       }
-      const required = Object.values(firebaseConfig).every(Boolean) && Boolean(process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY);
-      if (!required) throw new Error("Firebase web configuration is not complete in Vercel yet.");
       const supabase = createClient();
       const { data: { user }, error: userError } = await supabase.auth.getUser();
       if (userError || !user) throw new Error("Please sign in again before enabling notifications.");
+
+      const configResponse = await fetch("/api/firebase-config", { cache: "no-store" });
+      if (!configResponse.ok) throw new Error("Firebase web configuration is not complete in Vercel yet.");
+      const browserConfig = await configResponse.json() as FirebaseBrowserConfig;
+      if (!browserConfig.vapidKey || !Object.values(browserConfig.config).every(Boolean)) {
+        throw new Error("Firebase web configuration is not complete in Vercel yet.");
+      }
 
       const permission = await Notification.requestPermission();
       if (permission !== "granted") throw new Error("Notification permission was not granted. You can enable it in your browser settings.");
       await loadScript("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
       await loadScript("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
       if (!window.firebase) throw new Error("Firebase SDK did not initialize.");
-      if (!window.firebase.apps.length) window.firebase.initializeApp(firebaseConfig);
+      if (!window.firebase.apps.length) window.firebase.initializeApp(browserConfig.config);
       const messaging = window.firebase.messaging();
       if (messaging.isSupported && !(await messaging.isSupported())) throw new Error("Firebase messaging is not supported in this browser.");
       const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
       await navigator.serviceWorker.ready;
       const token = await messaging.getToken({
-        vapidKey: process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY!,
+        vapidKey: browserConfig.vapidKey,
         serviceWorkerRegistration: registration,
       });
       if (!token) throw new Error("Firebase did not return a device token. Please try again.");
