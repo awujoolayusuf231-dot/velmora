@@ -17,7 +17,7 @@ export function NotificationBell({ audience = "customer" }: { audience?: "custom
 
   async function load() {
     setLoading(true); setError("");
-    const { data, error: queryError } = await createClient().from("notifications").select("id,title,body,href,read_at,created_at").eq("audience", audience).order("created_at", { ascending: false }).limit(20);
+    const { data, error: queryError } = await createClient().from("notifications").select("id,title,body,href,read_at,created_at").eq("audience", audience).is("read_at", null).order("created_at", { ascending: false }).limit(20);
     if (queryError) setError("Notifications could not be loaded.");
     else setItems((data ?? []) as Notice[]);
     setLoading(false);
@@ -36,13 +36,13 @@ export function NotificationBell({ audience = "customer" }: { audience?: "custom
     if (!ids.length) return;
     const readAt = new Date().toISOString();
     const { error } = await createClient().from("notifications").update({ read_at: readAt }).in("id", ids);
-    if (!error) setItems((current) => current.map((item) => ids.includes(item.id) ? { ...item, read_at: readAt } : item));
+    if (!error) setItems((current) => current.filter((item) => !ids.includes(item.id)));
   }
   async function markOneRead(item: Notice) {
     if (item.read_at) return;
     const readAt = new Date().toISOString();
     const { error } = await createClient().from("notifications").update({ read_at: readAt }).eq("id", item.id);
-    if (!error) setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, read_at: readAt } : entry));
+    if (!error) setItems((current) => current.filter((entry) => entry.id !== item.id));
   }
 
   return (
