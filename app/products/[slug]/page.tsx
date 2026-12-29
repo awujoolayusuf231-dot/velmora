@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { ProductDetail } from "@/components/product-detail";
+import { BagWidget } from "@/components/bag-widget";
 
 const BUCKET = "velmora-product-images";
 const FALLBACK = "https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?w=1000&q=85";
@@ -42,7 +43,7 @@ async function getProduct(slug: string) {
     seoTitle: data.seo_title, seoDescription: data.seo_description,
     images: images.length ? images : [{ id: "fallback", url: FALLBACK, alt: data.name }],
     variants: (data.product_variants || []).filter((variant) => variant.is_active).map((variant) => ({
-      id: variant.id, name: variant.name, options: variant.options,
+      id: variant.id, name: variant.name, sku: variant.sku, options: variant.options,
       price: variant.price == null ? null : Number(variant.price),
       stockQuantity: variant.stock_quantity,
     })),
@@ -96,7 +97,7 @@ export default async function ProductPage({ params }: PageProps) {
       <header className="flex h-[76px] items-center justify-between border-b border-neutral-200 bg-white px-5 sm:px-10">
         <Link href="/" className="text-3xl font-bold tracking-[-.08em] text-[#171719]">velmora<span className="text-[#c9142d]">.</span></Link>
         <nav className="flex items-center gap-5 text-xs font-semibold text-neutral-600"><Link href="/#shop" className="hover:text-[#c9142d]">Shop all</Link><Link href="/#collections" className="hover:text-[#c9142d]">Collections</Link><Link href="/#featured" className="hover:text-[#c9142d]">Featured</Link></nav>
-        <Link href="/#shop" className="border border-neutral-200 px-4 py-2 text-xs font-semibold hover:border-[#c9142d]">Continue shopping</Link>
+        <div className="flex items-center gap-2"><BagWidget/><Link href="/#shop" className="hidden border border-neutral-200 px-4 py-2 text-xs font-semibold hover:border-[#c9142d] sm:inline-flex">Continue shopping</Link></div>
       </header>
       <div className="mx-auto max-w-7xl px-4 py-6 sm:px-8">
         <div className="mb-7 flex items-center gap-2 text-xs text-neutral-500"><Link href="/" className="hover:text-[#c9142d]">Home</Link><span>/</span><Link href="/#shop" className="hover:text-[#c9142d]">Shop</Link><span>/</span><span className="truncate text-neutral-900">{product.name}</span></div>
