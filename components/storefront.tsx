@@ -63,7 +63,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
   const products = initialProducts;
   const collectionCategories = [
     ...categories.map((category, index) => ({ name: category.name, count: "Explore this collection", image: category.image_url || categoryFallbackImages[index % categoryFallbackImages.length], anchor: "shop" })),
-    ...(products.some((product) => product.category === "Uncategorised") ? [{ name: "Uncategorised", count: "Recently added products", image: categoryFallbackImages[0], anchor: "shop" }] : []),
+    ...(products.some((product) => product.category === "Uncategorised") ? [{ name: "Uncategorised", slug: null, count: "Recently added products", image: categoryFallbackImages[0], anchor: "shop" }] : []),
   ];
   const featuredProducts = products.filter((product) => product.is_featured);
   const [slide, setSlide] = useState(0);

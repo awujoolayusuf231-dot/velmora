@@ -20,7 +20,7 @@ export default async function HomePage() {
       .order("created_at", { ascending: false }),
     supabase
       .from("categories")
-      .select("id,name,image_url,sort_order")
+      .select("id,name,slug,image_url,sort_order")
       .eq("is_active", true)
       .order("sort_order", { ascending: true })
       .order("name", { ascending: true }),
