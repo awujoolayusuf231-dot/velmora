@@ -10,7 +10,7 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
   const { id } = await params;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=/account");
+  if (!user) redirect(`/login?next=${encodeURIComponent(`/order-confirmation/${id}`)}`);
   const { data: order, error } = await supabase.from("orders")
     .select("id,order_number,customer_name,subtotal,total,currency,status,payment_status,delivery_note,delivery_address,created_at,order_items(id,product_name,sku,variant_details,quantity,unit_price,line_total)")
     .eq("id", id).eq("user_id", user.id).maybeSingle();
