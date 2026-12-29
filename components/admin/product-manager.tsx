@@ -9,12 +9,14 @@ import { ArrowLeft, ImagePlus, PackagePlus, Pencil, Plus, Search, Trash2, Upload
 
 type Category = { id: string; name: string };
 type ProductImage = { id: string; storage_path: string; alt_text: string | null; sort_order: number };
+type ProductVariant = { id: string; product_id: string; name: string; sku: string | null; options: Record<string, unknown>; price: number | null; stock_quantity: number; is_active: boolean };
+type VariantDraft = { id?: string; name: string; sku: string; optionsText: string; price: string; stockQuantity: string; isActive: boolean };
 type Product = {
   id: string; category_id: string | null; name: string; slug: string; sku: string | null;
   short_description: string | null; description: string | null; product_type: "physical" | "digital";
   price: number; compare_at_price: number | null; stock_quantity: number; track_inventory: boolean;
   is_published: boolean; is_featured: boolean; seo_title: string | null; seo_description: string | null;
-  product_images: ProductImage[]; categories: { name: string } | null;
+  product_images: ProductImage[]; product_variants: ProductVariant[]; categories: { name: string } | null;
 };
 
 const BUCKET = "velmora-product-images";
@@ -33,10 +35,21 @@ export function ProductManager({ initialProducts, categories: initialCategories 
   const [search, setSearch] = useState("");
   const [newCategory, setNewCategory] = useState("");
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [variantDrafts, setVariantDrafts] = useState<VariantDraft[]>([]);
 
   const visibleProducts = products.filter((p) => (p.name + " " + (p.sku || "")).toLowerCase().includes(search.toLowerCase()));
-  const openNew = () => { setEditing(null); setImageFile(null); setFormOpen(true); };
-  const openEdit = (product: Product) => { setEditing(product); setImageFile(null); setFormOpen(true); };
+  const openNew = () => { setEditing(null); setImageFile(null); setVariantDrafts([]); setFormOpen(true); };
+  const openEdit = (product: Product) => {
+    setEditing(product);
+    setImageFile(null);
+    setVariantDrafts((product.product_variants || []).map((variant) => ({
+      id: variant.id, name: variant.name, sku: variant.sku || "",
+      optionsText: JSON.stringify(variant.options || {}, null, 2),
+      price: variant.price == null ? "" : String(variant.price),
+      stockQuantity: String(variant.stock_quantity), isActive: variant.is_active,
+    })));
+    setFormOpen(true);
+  };
 
   async function saveProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -47,6 +60,29 @@ export function ProductManager({ initialProducts, categories: initialCategories 
     if (!name || !Number.isFinite(price) || price < 0 || !Number.isInteger(stock) || stock < 0) {
       setNotice("Enter a valid product name, price and stock quantity.");
       return;
+    }
+    const populatedVariants = variantDrafts.filter((variant) => variant.name.trim() || variant.sku.trim() || variant.optionsText.trim() || variant.price.trim() || variant.stockQuantity.trim());
+    const validatedVariants: { id?: string; name: string; sku: string | null; options: Record<string, unknown>; price: number | null; stock_quantity: number; is_active: boolean }[] = [];
+    for (const variant of populatedVariants) {
+      const variantName = variant.name.trim();
+      const variantStock = Number(variant.stockQuantity);
+      const variantPrice = variant.price.trim() ? Number(variant.price) : null;
+      if (!variantName || !Number.isInteger(variantStock) || variantStock < 0 || (variantPrice !== null && (!Number.isFinite(variantPrice) || variantPrice < 0))) {
+        setNotice("Each variant needs a name, a valid stock quantity, and a non-negative optional price.");
+        return;
+      }
+      let options: Record<string, unknown> = {};
+      if (variant.optionsText.trim()) {
+        try {
+          const parsed: unknown = JSON.parse(variant.optionsText);
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) throw new Error("Options must be a JSON object.");
+          options = parsed as Record<string, unknown>;
+        } catch {
+          setNotice("Variant options must be valid JSON, for example: {\"Color\":\"Black\",\"Size\":\"Large\"}.");
+          return;
+        }
+      }
+      validatedVariants.push({ id: variant.id, name: variantName, sku: variant.sku.trim() || null, options, price: variantPrice, stock_quantity: variantStock, is_active: variant.isActive });
     }
     setBusy(true); setNotice("");
     const payload = {
@@ -73,6 +109,30 @@ export function ProductManager({ initialProducts, categories: initialCategories 
         productId = data.id;
       }
 
+      if (productId) {
+        const retainedVariantIds = new Set(validatedVariants.flatMap((variant) => variant.id ? [variant.id] : []));
+        for (const existing of editing?.product_variants || []) {
+          if (!retainedVariantIds.has(existing.id) && existing.is_active) {
+            const { error } = await supabase.from("product_variants").update({ is_active: false }).eq("id", existing.id).eq("product_id", productId);
+            if (error) throw error;
+          }
+        }
+        for (const variant of validatedVariants) {
+          const variantPayload = {
+            product_id: productId, name: variant.name, sku: variant.sku,
+            options: variant.options, price: variant.price,
+            stock_quantity: variant.stock_quantity, is_active: variant.is_active,
+          };
+          if (variant.id) {
+            const { error } = await supabase.from("product_variants").update(variantPayload).eq("id", variant.id).eq("product_id", productId);
+            if (error) throw error;
+          } else {
+            const { error } = await supabase.from("product_variants").insert(variantPayload);
+            if (error) throw error;
+          }
+        }
+      }
+
       if (imageFile && productId) {
         if (!["image/jpeg", "image/png", "image/webp", "image/avif"].includes(imageFile.type)) throw new Error("Use a JPG, PNG, WebP or AVIF image.");
         if (imageFile.size > 5 * 1024 * 1024) throw new Error("Product images must be 5 MB or smaller.");
@@ -90,7 +150,7 @@ export function ProductManager({ initialProducts, categories: initialCategories 
       }
 
       setNotice(editing ? "Product updated successfully." : "Product created successfully.");
-      setFormOpen(false); setEditing(null); setImageFile(null);
+      setFormOpen(false); setEditing(null); setImageFile(null); setVariantDrafts([]);
       await refreshProducts();
       router.refresh();
     } catch (error) {
@@ -100,7 +160,7 @@ export function ProductManager({ initialProducts, categories: initialCategories 
 
   async function refreshProducts() {
     const { data, error } = await supabase.from("products")
-      .select("*, categories(name), product_images(id,storage_path,alt_text,sort_order)")
+      .select("*, categories(name), product_images(id,storage_path,alt_text,sort_order), product_variants(id,product_id,name,sku,options,price,stock_quantity,is_active)")
       .order("created_at", { ascending: false });
     if (error) throw error;
     setProducts((data || []) as Product[]);
@@ -219,6 +279,26 @@ export function ProductManager({ initialProducts, categories: initialCategories 
             <label className="text-xs font-semibold text-neutral-600">Stock quantity<input name="stock_quantity" type="number" min="0" step="1" defaultValue={editing?.stock_quantity ?? 0} className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm font-normal"/></label>
             <label className="text-xs font-semibold text-neutral-600 sm:col-span-2">Short description<input name="short_description" maxLength={180} defaultValue={editing?.short_description || ""} className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm font-normal"/></label>
             <label className="text-xs font-semibold text-neutral-600 sm:col-span-2">Full description<textarea name="description" rows={4} defaultValue={editing?.description || ""} className="mt-2 w-full rounded-lg border border-neutral-200 p-3 text-sm font-normal outline-none focus:border-[#c9142d]"/></label>
+            <section className="sm:col-span-2 rounded-xl border border-neutral-200 p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div><h3 className="text-sm font-semibold text-neutral-800">Product variants (optional)</h3><p className="mt-1 text-xs leading-5 text-neutral-500">Add choices such as colour, size, storage capacity or package. Each option can have its own SKU, price and stock.</p></div>
+                <button type="button" onClick={() => setVariantDrafts((rows) => [...rows, { name: "", sku: "", optionsText: "", price: "", stockQuantity: "0", isActive: true }])} className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 px-3 py-2 text-xs font-semibold hover:border-[#c9142d]"><Plus size={14}/> Add option</button>
+              </div>
+              {variantDrafts.length === 0 ? <p className="mt-4 rounded-lg bg-neutral-50 px-3 py-4 text-xs text-neutral-500">No variants added. Products without options can be added directly to the bag.</p> : <div className="mt-4 space-y-3">
+                {variantDrafts.map((variant, index) => <div key={variant.id || `new-${index}`} className="rounded-lg border border-neutral-200 p-3">
+                  <div className="mb-3 flex items-center justify-between"><span className="text-xs font-bold text-neutral-700">Option {index + 1}</span><button type="button" onClick={() => setVariantDrafts((rows) => rows.filter((_, rowIndex) => rowIndex !== index))} className="text-xs font-semibold text-red-600">Remove</button></div>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="text-xs font-semibold text-neutral-600">Option name<input value={variant.name} onChange={(event) => setVariantDrafts((rows) => rows.map((row, rowIndex) => rowIndex === index ? { ...row, name: event.target.value } : row))} placeholder="Black / Large" className="mt-1.5 h-10 w-full rounded-lg border border-neutral-200 px-3 text-sm font-normal"/></label>
+                    <label className="text-xs font-semibold text-neutral-600">Variant SKU (optional)<input value={variant.sku} onChange={(event) => setVariantDrafts((rows) => rows.map((row, rowIndex) => rowIndex === index ? { ...row, sku: event.target.value } : row))} placeholder="VEL-BLK-L" className="mt-1.5 h-10 w-full rounded-lg border border-neutral-200 px-3 text-sm font-normal"/></label>
+                    <label className="text-xs font-semibold text-neutral-600 sm:col-span-2">Option details as JSON<input value={variant.optionsText} onChange={(event) => setVariantDrafts((rows) => rows.map((row, rowIndex) => rowIndex === index ? { ...row, optionsText: event.target.value } : row))} placeholder='{"Color":"Black","Size":"Large"}' className="mt-1.5 h-10 w-full rounded-lg border border-neutral-200 px-3 text-sm font-normal font-mono"/></label>
+                    <label className="text-xs font-semibold text-neutral-600">Price override (optional)<input type="number" min="0" step="0.01" value={variant.price} onChange={(event) => setVariantDrafts((rows) => rows.map((row, rowIndex) => rowIndex === index ? { ...row, price: event.target.value } : row))} placeholder="Use product price" className="mt-1.5 h-10 w-full rounded-lg border border-neutral-200 px-3 text-sm font-normal"/></label>
+                    <label className="text-xs font-semibold text-neutral-600">Option stock quantity<input type="number" min="0" step="1" value={variant.stockQuantity} onChange={(event) => setVariantDrafts((rows) => rows.map((row, rowIndex) => rowIndex === index ? { ...row, stockQuantity: event.target.value } : row))} className="mt-1.5 h-10 w-full rounded-lg border border-neutral-200 px-3 text-sm font-normal"/></label>
+                    <label className="flex items-center gap-2 text-xs font-medium sm:col-span-2"><input type="checkbox" checked={variant.isActive} onChange={(event) => setVariantDrafts((rows) => rows.map((row, rowIndex) => rowIndex === index ? { ...row, isActive: event.target.checked } : row))}/> Available for customers</label>
+                  </div>
+                </div>)}
+              </div>}
+              <p className="mt-3 text-[11px] leading-5 text-neutral-400">Example option details: {"{\"Color\":\"Black\",\"Size\":\"Large\"}"}. Removing a saved option makes it inactive; it is not deleted from the database.</p>
+            </section>
             <label className="text-xs font-semibold text-neutral-600 sm:col-span-2">Product image (JPG, PNG, WebP or AVIF; max 5 MB)<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>setImageFile(e.target.files?.[0] || null)} className="mt-2 block w-full rounded-lg border border-dashed border-neutral-300 p-3 text-sm font-normal"/>{editing?.product_images?.length ? <span className="mt-1 block font-normal text-neutral-400">{editing.product_images.length} image(s) already uploaded. Add another image if needed.</span> : null}</label>
             <div className="flex flex-wrap gap-5 sm:col-span-2">
               <label className="flex items-center gap-2 text-xs font-medium"><input type="checkbox" name="track_inventory" defaultChecked={editing?.track_inventory ?? true}/> Track inventory</label>
