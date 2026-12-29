@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { Minus, Plus, ShoppingBag, Truck, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -29,6 +30,7 @@ const money = (amount: number) =>
 export function BagWidget() {
   const supabase = useMemo(() => createClient(), []);
   const [open, setOpen] = useState(false);
+  const [portalReady, setPortalReady] = useState(false);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [products, setProducts] = useState<BagProduct[]>([]);
   const [loading, setLoading] = useState(false);
@@ -50,6 +52,10 @@ export function BagWidget() {
       setCart({});
     }
   }
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
 
   useEffect(() => {
     readCart();
@@ -163,8 +169,8 @@ export function BagWidget() {
         <span className="grid min-h-5 min-w-5 place-items-center rounded-full bg-[#c9142d] px-1 text-[10px] font-bold text-white">{itemCount}</span>
       </button>
 
-      {open && (
-        <div className="fixed inset-0 z-[100] flex justify-end bg-black/50" onClick={() => setOpen(false)}>
+      {open && portalReady && createPortal(
+        <div className="fixed inset-0 z-[9999] flex justify-end bg-black/50" onClick={() => setOpen(false)}>
           <aside
             role="dialog"
             aria-modal="true"
@@ -229,7 +235,8 @@ export function BagWidget() {
               </div>
             )}
           </aside>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
