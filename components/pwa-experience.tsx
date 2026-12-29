@@ -11,12 +11,12 @@ export function PwaExperience() {
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
-      window.addEventListener("load", () => {
-        navigator.serviceWorker.register("/sw.js").catch((error) => console.error("Velmora service worker registration failed:", error));
-      }, { once: true });
+      const register = () => navigator.serviceWorker.register("/sw.js").catch((error) => console.error("Velmora service worker registration failed:", error));
+      if (document.readyState === "complete") void register();
+      else window.addEventListener("load", register, { once: true });
     }
     try {
-      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("velmora-launch-seen")) {
+      if (window.matchMedia("(max-width: 760px)").matches && !window.matchMedia("(prefers-reduced-motion: reduce)").matches && !sessionStorage.getItem("velmora-launch-seen")) {
         setShowLaunch(true);
         sessionStorage.setItem("velmora-launch-seen", "1");
         const timer = window.setTimeout(() => setShowLaunch(false), 1050);
