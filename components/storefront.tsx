@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
-  ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronRight, Heart, Menu,
+  ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronRight, Heart, Menu, Star,
   Minus, Plus, Search, ShieldCheck, ShoppingBag, Sparkles, Truck, X, Zap
 } from "lucide-react";
 
@@ -20,6 +20,8 @@ type Product = {
   description: string;
   is_featured: boolean;
   variants: ProductVariant[];
+  reviewCount?: number;
+  averageRating?: number;
 };
 
 const heroSlides = [
@@ -256,7 +258,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
                 </div>
                 <div className="product-info">
                   <span className="product-category">{product.category}</span>
-                  <h3><Link href={`/products/${product.slug}`}>{product.name}</Link></h3>
+                  <h3><Link href={`/products/${product.slug}`}>{product.name}</Link></h3><div className="mt-1 flex items-center gap-1 text-[11px] text-neutral-500"><Star size={12} fill="#fbbf24" className="text-amber-500"/>{product.reviewCount ? <><span className="font-semibold text-neutral-700">{product.averageRating?.toFixed(1)}</span><span>({product.reviewCount} {product.reviewCount===1 ? "review" : "reviews"})</span></> : <span>0 reviews</span>}</div>
                   <p>{product.description}</p>
                   <div className="product-bottom"><strong>{money(product.price)}</strong>{product.variants.length ? <Link href={"/products/" + product.slug} aria-label={"Choose an option for " + product.name}><ChevronRight size={18}/></Link> : <button onClick={() => addToCart(product)} aria-label={`Add ${product.name} to bag`}><ShoppingBag size={17}/></button>}</div>
                 </div>
@@ -284,7 +286,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
                 </div>
                 <div className="product-info">
                   <span className="product-category">{product.category}</span>
-                  <h3><Link href={"/products/" + product.slug}>{product.name}</Link></h3>
+                  <h3><Link href={"/products/" + product.slug}>{product.name}</Link></h3><div className="mt-1 flex items-center gap-1 text-[11px] text-neutral-500"><Star size={12} fill="#fbbf24" className="text-amber-500"/>{product.reviewCount ? <><span className="font-semibold text-neutral-700">{product.averageRating?.toFixed(1)}</span><span>({product.reviewCount} {product.reviewCount===1 ? "review" : "reviews"})</span></> : <span>0 reviews</span>}</div>
                   <p>{product.description}</p>
                   <div className="product-bottom"><strong>{money(product.price)}</strong>{product.variants.length ? <Link href={"/products/" + product.slug} aria-label={"Choose an option for " + product.name}><ChevronRight size={18}/></Link> : <button onClick={() => addToCart(product)} aria-label={`Add ${product.name} to bag`}><ShoppingBag size={17}/></button>}</div>
                 </div>

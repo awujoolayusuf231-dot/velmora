@@ -40,6 +40,8 @@ export default async function AdminPage() {
           <a href="#overview" className="block rounded-lg bg-red-50 px-4 py-3 text-[#c9142d]">Overview</a>
           <Link href="/admin/products" className="block rounded-lg px-4 py-3 text-neutral-600 hover:bg-neutral-50">Products</Link>
           <Link href="/admin/orders" className="block rounded-lg px-4 py-3 text-neutral-600 hover:bg-neutral-50">Orders</Link>
+          <Link href="/admin/reviews" className="block rounded-lg px-4 py-3 text-neutral-600 hover:bg-neutral-50">Product reviews</Link>
+          <Link href="/admin/customers" className="block rounded-lg px-4 py-3 text-neutral-600 hover:bg-neutral-50">Customers</Link>
           <a href="#categories" className="block rounded-lg px-4 py-3 text-neutral-600 hover:bg-neutral-50">Categories</a>
           <a href="#customers" className="block rounded-lg px-4 py-3 text-neutral-600 hover:bg-neutral-50">Customers</a>
         </nav>
@@ -56,8 +58,9 @@ export default async function AdminPage() {
         <div className="mt-8 grid gap-5 xl:grid-cols-2">
           <section id="products" className="rounded-2xl border border-neutral-200 bg-white p-6"><h2 className="text-lg font-semibold">Product management</h2><p className="mt-2 text-sm leading-6 text-neutral-500">Create and edit products, upload catalogue images, manage stock, set categories and control publishing.</p><Link href="/admin/products" className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#c9142d] px-4 py-2.5 text-xs font-semibold text-white">Manage products <ArrowUpRight size={14}/></Link></section>
           <section id="orders" className="rounded-2xl border border-neutral-200 bg-white p-6"><h2 className="text-lg font-semibold">Orders & fulfilment</h2><p className="mt-2 text-sm leading-6 text-neutral-500">Review incoming orders, customer details and order fulfilment status. Delivery charges remain separate and are communicated by the delivery partner.</p><Link href="/admin/orders" className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#c9142d] px-4 py-2.5 text-xs font-semibold text-white">Manage orders <ArrowUpRight size={14}/></Link></section>
+          <section className="rounded-2xl border border-neutral-200 bg-white p-6"><h2 className="text-lg font-semibold">Customer reviews</h2><p className="mt-2 text-sm leading-6 text-neutral-500">Moderate verified-purchase feedback before it appears on product pages.</p><Link href="/admin/reviews" className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#c9142d] px-4 py-2.5 text-xs font-semibold text-white">Review submissions <ArrowUpRight size={14}/></Link></section>
           <section id="categories" className="rounded-2xl border border-neutral-200 bg-white p-6"><h2 className="text-lg font-semibold">Categories</h2><p className="mt-2 text-sm leading-6 text-neutral-500">Manage the category structure for physical and digital products.</p></section>
-          <section id="customers" className="rounded-2xl border border-neutral-200 bg-white p-6"><h2 className="text-lg font-semibold">Customers</h2><p className="mt-2 text-sm leading-6 text-neutral-500">Review customer accounts and their order history.</p></section>
+          <section id="customers" className="rounded-2xl border border-neutral-200 bg-white p-6"><h2 className="text-lg font-semibold">Customers</h2><p className="mt-2 text-sm leading-6 text-neutral-500">Open customer profiles, inspect order history and see all submitted product reviews with their moderation status.</p><Link href="/admin/customers" className="mt-5 inline-flex items-center gap-2 rounded-lg bg-[#c9142d] px-4 py-2.5 text-xs font-semibold text-white">View customers <ArrowUpRight size={14}/></Link></section>
         </div>
       </section>
     </main>
