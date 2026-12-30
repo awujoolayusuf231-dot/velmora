@@ -22,6 +22,9 @@ type Product = {
   variants: ProductVariant[];
   reviewCount?: number;
   averageRating?: number;
+  compareAtPrice?: number | null;
+  stockQuantity?: number;
+  trackInventory?: boolean;
 };
 
 const heroSlides = [
@@ -71,6 +74,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
   const [slide, setSlide] = useState(0);
   const [activeCategory, setActiveCategory] = useState("All products");
   const [search, setSearch] = useState("");
+  const [sortBy, setSortBy] = useState("featured");
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
@@ -110,7 +114,14 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
     const categoryMatch = activeCategory === "All products" || product.category === activeCategory;
     const queryMatch = !search || (product.name + " " + product.category + " " + product.description).toLowerCase().includes(search.toLowerCase());
     return categoryMatch && queryMatch;
-  }), [activeCategory, search]);
+  }).sort((a, b) => {
+    if (sortBy === "price-low") return a.price - b.price;
+    if (sortBy === "price-high") return b.price - a.price;
+    if (sortBy === "name") return a.name.localeCompare(b.name);
+    if (sortBy === "rating") return (b.averageRating || 0) - (a.averageRating || 0);
+    if (sortBy === "newest") return products.indexOf(b) - products.indexOf(a);
+    return Number(b.is_featured) - Number(a.is_featured);
+  }), [activeCategory, search, sortBy, products]);
 
   const cartItems = Object.entries(cart).flatMap(([lineKey, quantity]) => {
     const [productId, variantId] = lineKey.split("::");
@@ -147,20 +158,13 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
 
   return (
     <main className="site-shell">
-      <div className="announcement">
-        <span>Shopping across Nigeria · Delivery fee is communicated separately before dispatch</span>
-      </div>
-      <header className="site-header">
+      <div className="announcement"><span>VELMORA · EVERYDAY FINDS, BETTER VALUE · SHOP ACROSS NIGERIA</span><span className="announcement-right">Secure checkout <span>·</span> Customer support</span></div>
+      <header className="site-header retail-header">
         <button className="icon-button mobile-menu-trigger" aria-label="Open menu" onClick={() => setMobileMenu(true)}><Menu size={22}/></button>
         <a href="#" className="wordmark" aria-label="Velmora home">velmora<span>.</span></a>
-        <nav className="desktop-nav" aria-label="Main navigation">
-          <Link href="/explore/shop-all">Shop all</Link>
-          <a href="#collections">Collections</a>
-          <a href="#featured">Featured</a>
-          <a href="#digital">Digital essentials</a>
-        </nav>
+        <div className="header-search"><Search size={18}/><input aria-label="Search products" placeholder="Search products, brands and categories..." value={search} onChange={(event) => { setSearch(event.target.value); setActiveCategory("All products"); }}/><button onClick={() => { setSearch(""); setActiveCategory("All products"); }}>Search</button></div>
         <div className="header-actions">
-          <button className="icon-button search-trigger" aria-label="Search products" onClick={() => setSearchOpen((v) => !v)}><Search size={21}/></button>
+          
           <Link className="header-account" href="/account">Account</Link>
           <button className="icon-button wishlist-trigger" aria-label="Wishlist" onClick={() => setNotice("Wishlist is ready for your account setup")}><Heart size={21}/></button>
           <button className="bag-button" onClick={() => setCartOpen(true)} aria-label={`Shopping bag, ${cartCount} items`}>
@@ -168,6 +172,8 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
           </button>
         </div>
       </header>
+
+      <nav className="retail-category-nav" aria-label="Shop categories"><Link href="/explore/shop-all">All products</Link>{categories.map((category) => <Link key={category.id} href={`/explore/collections/${category.slug}`}>{category.name}</Link>)}<Link href="/explore/featured">Featured</Link></nav>
 
       {searchOpen && (
         <div className="search-panel">
@@ -190,7 +196,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
         </div>
       )}
 
-      <section className="hero-wrap" aria-label="Featured collections">
+      <section className="hero-wrap retail-hero" aria-label="Featured collections">
         <div className={`hero-slide hero-${heroSlides[slide].tone}`} key={slide}>
           <Image src={heroSlides[slide].image} alt="Velmora featured collection" fill priority sizes="100vw" className="hero-image"/>
           <div className="hero-shade"/>
@@ -209,14 +215,14 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
         </div>
       </section>
 
-      <section className="service-ribbon" aria-label="Shopping information">
+      <section className="service-ribbon retail-service-ribbon" aria-label="Shopping information">
         <div><ShieldCheck/><span><strong>Carefully selected</strong><small>Products chosen with purpose</small></span></div>
         <div><Truck/><span><strong>Nationwide reach</strong><small>Delivery arranged after ordering</small></span></div>
         <div><Zap/><span><strong>Easy shopping</strong><small>A smoother way to discover</small></span></div>
         <div><Sparkles/><span><strong>Digital essentials</strong><small>Instant access after payment</small></span></div>
       </section>
 
-      <section className="section collections-section" id="collections">
+      <section className="section collections-section retail-collections" id="collections">
         <div className="section-heading">
           <div><span className="section-kicker">A LITTLE OF EVERYTHING, WELL CHOSEN</span><h2>Find your kind of <em>everyday.</em></h2></div>
           <Link className="subtle-link" href="/explore/collections">Explore all collections <ArrowUpRight size={16}/></Link>
@@ -233,7 +239,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
         </div>
       </section>
 
-      <section className="section products-section" id="shop">
+      <section className="section products-section retail-products" id="shop">
         <div className="section-heading">
           <div><span className="section-kicker">THE VELMORA SELECTION</span><h2>Good things, <em>found here.</em></h2></div>
           <a className="subtle-link desktop-only" href="#featured">See what’s featured <ArrowUpRight size={16}/></a>
@@ -244,7 +250,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
               <button key={category} className={activeCategory === category ? "selected" : ""} onClick={() => setActiveCategory(category)}>{category}</button>
             ))}
           </div>
-          <span className="product-count">{filteredProducts.length} products</span>
+          <div className="catalogue-controls"><span className="product-count">{filteredProducts.length} products</span><label className="sort-control">Sort by <select value={sortBy} onChange={(event) => setSortBy(event.target.value)}><option value="featured">Featured</option><option value="newest">Newest</option><option value="price-low">Price: Low to high</option><option value="price-high">Price: High to low</option><option value="rating">Top rated</option><option value="name">Name</option></select></label></div>
         </div>
         {filteredProducts.length ? (
           <div className="product-grid">
@@ -258,9 +264,10 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
                 </div>
                 <div className="product-info">
                   <span className="product-category">{product.category}</span>
+                  {product.trackInventory && product.stockQuantity !== undefined && product.stockQuantity > 0 && product.stockQuantity <= 5 ? <small className="stock-hint">Only {product.stockQuantity} left</small> : null}
                   <h3><Link href={`/products/${product.slug}`}>{product.name}</Link></h3><div className="mt-1 flex items-center gap-1 text-[11px] text-neutral-500"><Star size={12} fill="#fbbf24" className="text-amber-500"/>{product.reviewCount ? <><span className="font-semibold text-neutral-700">{product.averageRating?.toFixed(1)}</span><span>({product.reviewCount} {product.reviewCount===1 ? "review" : "reviews"})</span></> : <span>0 reviews</span>}</div>
                   <p>{product.description}</p>
-                  <div className="product-bottom"><strong>{money(product.price)}</strong>{product.variants.length ? <Link href={"/products/" + product.slug} aria-label={"Choose an option for " + product.name}><ChevronRight size={18}/></Link> : <button onClick={() => addToCart(product)} aria-label={`Add ${product.name} to bag`}><ShoppingBag size={17}/></button>}</div>
+                  <div className="product-bottom"><strong>{money(product.price)}</strong>{product.compareAtPrice && product.compareAtPrice > product.price ? <del>{money(product.compareAtPrice)}</del> : null}{product.variants.length ? <Link href={"/products/" + product.slug} aria-label={"Choose an option for " + product.name}><ChevronRight size={18}/></Link> : <button onClick={() => addToCart(product)} aria-label={`Add ${product.name} to bag`}><ShoppingBag size={17}/></button>}</div>
                 </div>
               </article>
             ))}
@@ -288,7 +295,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
                   <span className="product-category">{product.category}</span>
                   <h3><Link href={"/products/" + product.slug}>{product.name}</Link></h3><div className="mt-1 flex items-center gap-1 text-[11px] text-neutral-500"><Star size={12} fill="#fbbf24" className="text-amber-500"/>{product.reviewCount ? <><span className="font-semibold text-neutral-700">{product.averageRating?.toFixed(1)}</span><span>({product.reviewCount} {product.reviewCount===1 ? "review" : "reviews"})</span></> : <span>0 reviews</span>}</div>
                   <p>{product.description}</p>
-                  <div className="product-bottom"><strong>{money(product.price)}</strong>{product.variants.length ? <Link href={"/products/" + product.slug} aria-label={"Choose an option for " + product.name}><ChevronRight size={18}/></Link> : <button onClick={() => addToCart(product)} aria-label={`Add ${product.name} to bag`}><ShoppingBag size={17}/></button>}</div>
+                  <div className="product-bottom"><strong>{money(product.price)}</strong>{product.compareAtPrice && product.compareAtPrice > product.price ? <del>{money(product.compareAtPrice)}</del> : null}{product.variants.length ? <Link href={"/products/" + product.slug} aria-label={"Choose an option for " + product.name}><ChevronRight size={18}/></Link> : <button onClick={() => addToCart(product)} aria-label={`Add ${product.name} to bag`}><ShoppingBag size={17}/></button>}</div>
                 </div>
               </article>
             ))}
