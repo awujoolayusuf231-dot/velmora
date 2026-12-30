@@ -31,7 +31,7 @@ Velmora is a single-owner retail ecommerce store for physical and digital produc
 
 ## Delivery disclosure
 
-The delivery fee is not included in the product price or online checkout total. Velmora will contact the buyer to confirm the delivery arrangement, and the applicable delivery fee will be communicated separately by the delivery partner before dispatch. Orders must not be dispatched until the buyer has accepted the delivery arrangement.
+Within Ibadan, delivery is free. Other Oyo State locations are estimated at ₦3,000–₦6,000 depending on parcel weight and location, with the exact fee confirmed before dispatch. Inter-state delivery is quoted with a logistics/dispatch partner and communicated to the buyer for approval. Delivery fees are not included in the product price or online checkout total. Orders must not be dispatched until the buyer has accepted the delivery arrangement.
 
 ## Current status
 
