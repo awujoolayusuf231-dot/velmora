@@ -22,8 +22,8 @@ export default async function DiscoverPage() {
 
   const featured = products.filter((product) => product.isFeatured).slice(0, 4);
   const featuredIds = new Set(featured.map((product) => product.id));
+  const spotlight = featured[0] || products[0] || null;
   const fresh = products.filter((product) => !featuredIds.has(product.id) && product.id !== spotlight?.id).slice(0, 4);
-  const spotlight = featured[0] || fresh[0] || products[0] || null;
   const otherFeatured = featured.filter((product) => product.id !== spotlight?.id);
 
   return (
