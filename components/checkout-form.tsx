@@ -100,15 +100,25 @@ export function CheckoutForm({ email, initialName, initialPhone }: { email: stri
       if (!order?.id) throw new Error("Your order was not confirmed. Please check your account before trying again.");
       window.localStorage.removeItem("velmora-cart");
       window.dispatchEvent(new Event("velmora-cart-updated"));
-      const { data: paymentData, error: paymentError } = await supabase.functions.invoke("velmora-payments", {
-        body: { action: "initialize", order_id: order.id },
-      });
-      if (!paymentError && paymentData?.authorization_url) {
+      // The order is already safely created at this point. A payment gateway
+      // outage must not send the customer back through checkout and create a
+      // second order; keep the order and let them retry payment from its page.
+      try {
+        const { data: paymentData, error: paymentError } = await supabase.functions.invoke("velmora-payments", {
+          body: { action: "initialize", order_id: order.id },
+        });
+        if (paymentError) throw paymentError;
+        if (paymentData?.error) throw new Error(String(paymentData.error));
+        if (!paymentData?.authorization_url || typeof paymentData.authorization_url !== "string") {
+          throw new Error("Paystack did not return a secure checkout link.");
+        }
         window.location.assign(paymentData.authorization_url);
         return;
+      } catch {
+        router.replace(`/order-confirmation/${order.id}?payment=not-started`);
+        router.refresh();
+        return;
       }
-      router.push(`/order-confirmation/${order.id}`);
-      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "We could not place your order. Please try again.");
     } finally {

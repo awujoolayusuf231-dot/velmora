@@ -7,8 +7,10 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 const money = (value: number) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(value);
 
-export default async function OrderConfirmationPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function OrderConfirmationPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ payment?: string }> }) {
   const { id } = await params;
+  const query = await searchParams;
+  const paymentNeedsRetry = query.payment === "not-started";
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(`/order-confirmation/${id}`)}`);
@@ -30,7 +32,7 @@ export default async function OrderConfirmationPage({ params }: { params: Promis
           <div className="mt-6 border-t border-neutral-200 pt-5"><div className="flex justify-between text-sm text-neutral-500"><span>Subtotal</span><span>{money(Number(order.subtotal))}</span></div><div className="mt-3 flex justify-between text-base font-semibold"><span>Order total</span><span className="text-[#c9142d]">{money(Number(order.total))}</span></div></div>
           <div className="mt-6 flex gap-3 rounded-xl bg-[#fff4f3] p-4"><Truck className="mt-0.5 shrink-0 text-[#c9142d]" size={19}/><p className="text-xs leading-5 text-neutral-700">Delivery is separate from this total. {order.delivery_note}</p></div>
           <p className="mt-5 text-xs text-neutral-500">Order status: <strong className="capitalize text-neutral-800">{order.status.replaceAll("_"," ")}</strong> · Payment: <strong className="capitalize text-neutral-800">{order.payment_status}</strong></p>
-          {order.payment_status === "paid" ? <p className="mt-7 rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">Payment confirmed. Thank you for shopping with Velmora.</p> : <PayOrderButton orderId={order.id}/>}<Link href="/" className="mt-5 inline-flex text-sm font-semibold text-neutral-600">Continue shopping</Link>
+          {order.payment_status === "paid" ? <p className="mt-7 rounded-xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">Payment confirmed. Thank you for shopping with Velmora.</p> : <>{paymentNeedsRetry && <p role="status" className="mt-7 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-900">Your order was saved, but Paystack could not be opened just now. Your order has not been paid. You can safely retry payment below; you do not need to place the order again.</p>}<PayOrderButton orderId={order.id}/></>}<Link href="/" className="mt-5 inline-flex text-sm font-semibold text-neutral-600">Continue shopping</Link>
         </section>
       </div>
     </main>
