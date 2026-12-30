@@ -2,13 +2,15 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Compass, House, Search, ShoppingBag, UserRound } from "lucide-react";
+
 const items = [
   { href: "/", label: "Home", icon: House, matches: (path: string) => path === "/" },
   { href: "/explore/shop-all", label: "Shop", icon: Search, matches: (path: string) => path.startsWith("/explore") || path.startsWith("/products") },
-  { href: "/explore/featured", label: "Discover", icon: Compass, matches: (path: string) => path === "/explore/featured" },
+  { href: "/discover", label: "Discover", icon: Compass, matches: (path: string) => path === "/discover" },
   { href: "/checkout", label: "Bag", icon: ShoppingBag, matches: (path: string) => path.startsWith("/checkout") || path.startsWith("/order-confirmation") },
   { href: "/account", label: "Account", icon: UserRound, matches: (path: string) => path.startsWith("/account") },
 ];
+
 export function MobileDock() {
   const pathname = usePathname() || "/";
   return <nav className="mobile-dock" aria-label="Primary mobile navigation">
