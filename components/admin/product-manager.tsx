@@ -219,15 +219,27 @@ export function ProductManager({ initialProducts, categories: initialCategories 
   }
 
   async function togglePublished(product: Product) {
-    if (!product.is_published && (product.product_images?.length || 0) < 5) {
-      setNotice(`Add at least 5 product photos before publishing. This product currently has ${product.product_images?.length || 0}.`);
+    const imageCount = product.product_images?.length || 0;
+    if (!product.is_published && imageCount < 5) {
+      setNotice(`This product has ${imageCount} saved photo(s). Add ${5 - imageCount} more photo(s) before publishing.`);
       return;
     }
     setBusy(true); setNotice("");
-    const { error } = await supabase.from("products").update({ is_published: !product.is_published, updated_at: new Date().toISOString() }).eq("id", product.id);
-    if (error) setNotice(error.message);
-    else { setProducts((current) => current.map((p) => p.id === product.id ? { ...p, is_published: !p.is_published } : p)); setNotice(product.is_published ? "Product unpublished." : "Product published."); }
-    setBusy(false);
+    try {
+      const { data, error } = await supabase.from("products")
+        .update({ is_published: !product.is_published, updated_at: new Date().toISOString() })
+        .eq("id", product.id)
+        .select("id,is_published")
+        .single();
+      if (error) throw error;
+      setProducts((current) => current.map((p) => p.id === product.id ? { ...p, is_published: data.is_published } : p));
+      setNotice(data.is_published ? "Product published successfully." : "Product unpublished successfully.");
+      router.refresh();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not update product publishing status. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function archiveProduct(product: Product) {
