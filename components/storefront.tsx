@@ -333,13 +333,6 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
         <div className="footer-bottom"><span>© {new Date().getFullYear()} Velmora. All rights reserved.</span><span>Thoughtfully selected. Made for everyday.</span></div>
       </footer>
 
-      <nav className="mobile-bottom-nav" aria-label="Mobile navigation">
-        <a href="#" className="mobile-nav-active"><ShoppingBag size={20}/><span>Home</span></a>
-        <Link href="/explore/shop-all"><Search size={20}/><span>Shop</span></Link>
-        <button onClick={() => setCartOpen(true)}><ShoppingBag size={20}/><span>Bag {cartCount > 0 ? `(${cartCount})` : ""}</span></button>
-        <Link href="/account"><Heart size={20}/><span>Account</span></Link>
-      </nav>
-
       {cartOpen && (
         <div className="drawer-overlay" onClick={() => setCartOpen(false)}>
           <aside className="cart-drawer" onClick={(event) => event.stopPropagation()} aria-label="Shopping bag">

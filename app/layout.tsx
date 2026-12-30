@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { PwaExperience } from "@/components/pwa-experience";
+import { MobileDock } from "@/components/mobile-dock";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://velmora.ng";
 
@@ -52,7 +53,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-NG">
-      <body>{children}<PwaExperience /></body>
+      <body>{children}<MobileDock /><PwaExperience /></body>
     </html>
   );
 }
