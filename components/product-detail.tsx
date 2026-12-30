@@ -76,6 +76,15 @@ export function ProductDetail({ product }: { product: Product }) {
         {product.shortDescription && <p className="mt-5 text-sm leading-7 text-neutral-600">{product.shortDescription}</p>}
         <div className="my-6 h-px bg-neutral-100"/>
         {product.trackInventory && (!requiresVariant || selectedVariant) && <p className={`mb-5 flex items-center gap-2 text-xs font-semibold ${unavailable ? "text-red-600" : activeStock <= 5 ? "text-amber-700" : "text-emerald-700"}`}><span className={`h-2 w-2 rounded-full ${unavailable ? "bg-red-500" : activeStock <= 5 ? "bg-amber-500" : "bg-emerald-500"}`}/>{unavailable ? "Currently out of stock" : activeStock <= 5 ? `Only ${activeStock} left in stock` : "In stock and ready to order"}</p>}
+        {product.productType === "physical" && <section className="mb-5 rounded-xl border border-neutral-200 bg-[#faf8f7] p-4" aria-label="Delivery information">
+          <div className="flex items-center gap-2 text-sm font-semibold text-neutral-900"><Truck size={17} className="text-[#c9142d]"/> Delivery information</div>
+          <div className="mt-2 space-y-1 text-xs leading-5 text-neutral-700">
+            <p><strong>Within Ibadan:</strong> Free delivery.</p>
+            <p><strong>Other locations in Oyo State:</strong> ₦3,000–₦6,000, depending on parcel weight and delivery location. The exact fee is confirmed before dispatch.</p>
+            <p><strong>Outside Oyo State:</strong> Delivery cost is negotiated with a logistics/dispatch partner and shared for your approval.</p>
+          </div>
+          <p className="mt-2 text-[11px] leading-5 text-neutral-500">Delivery charges are separate from the product price and are confirmed with you before dispatch.</p>
+        </section>}
         {requiresVariant && !selectedVariant && <p className="mb-4 text-xs text-neutral-500">Choose an option before adding this product to your bag.</p>}
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex h-12 items-center rounded-lg border border-neutral-200"><button type="button" disabled={quantity <= 1} onClick={() => setQuantity((value) => Math.max(1, value - 1))} className="grid h-11 w-11 place-items-center disabled:opacity-30" aria-label="Decrease quantity"><Minus size={15}/></button><span className="w-8 text-center text-sm font-semibold">{quantity}</span><button type="button" disabled={product.trackInventory && quantity >= activeStock} onClick={() => setQuantity((value) => value + 1)} className="grid h-11 w-11 place-items-center disabled:opacity-30" aria-label="Increase quantity"><Plus size={15}/></button></div>
