@@ -8,7 +8,7 @@ export async function getPublishedCatalogue() {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("products")
-    .select("id,name,slug,price,compare_at_price,product_type,short_description,description,is_featured,category_id,categories(name),product_images(storage_path,sort_order)")
+    .select("id,name,slug,price,compare_at_price,product_type,short_description,description,is_featured,category_id,stock_quantity,track_inventory,categories(name),product_images(storage_path,sort_order)")
     .eq("is_published", true)
     .order("created_at", { ascending: false });
 
@@ -40,6 +40,8 @@ export async function getPublishedCatalogue() {
       image: firstImage ? supabase.storage.from(BUCKET).getPublicUrl(firstImage.storage_path).data.publicUrl : FALLBACK,
       isFeatured: product.is_featured,
       productType: product.product_type,
+      stockQuantity: Number(product.stock_quantity || 0),
+      trackInventory: Boolean(product.track_inventory),
       reviewCount: reviewSummary.get(product.id)?.count || 0,
       averageRating: reviewSummary.get(product.id)?.average || 0,
     };
