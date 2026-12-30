@@ -378,3 +378,20 @@ a { color: inherit; text-decoration: none; }
   .mobile-dock a:active { transform:scale(.95); }
 }
 @media (min-width:701px) { body { padding-bottom:0; } }
+
+
+/* Shop All: keep only its own header pinned on compact/mobile viewports. */
+@media (max-width: 700px) {
+  .shop-all-page-header {
+    position: sticky;
+    top: 0;
+    z-index: 110;
+    height: 64px;
+    margin-top: -1px;
+    background: rgba(255,255,255,.97);
+    border-bottom: 1px solid rgba(20,20,20,.08);
+    box-shadow: 0 5px 18px rgba(20,20,20,.045);
+    -webkit-backdrop-filter: blur(16px) saturate(1.35);
+    backdrop-filter: blur(16px) saturate(1.35);
+  }
+}
