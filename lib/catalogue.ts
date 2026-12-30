@@ -13,6 +13,18 @@ export async function getPublishedCatalogue() {
     .order("created_at", { ascending: false });
 
   if (error) throw new Error(`Unable to load the Velmora catalogue: ${error.message}`);
+  const productIds = (data || []).map((product) => product.id);
+  const { data: reviewRows, error: reviewError } = productIds.length
+    ? await supabase.from("product_reviews").select("product_id,rating").in("product_id", productIds).eq("status", "approved")
+    : { data: [], error: null };
+  if (reviewError) console.error("Velmora catalogue review summary query failed:", reviewError.message);
+  const reviewSummary = new Map<string, { count: number; average: number }>();
+  for (const review of reviewRows || []) {
+    const current = reviewSummary.get(review.product_id) || { count: 0, average: 0 };
+    current.average = (current.average * current.count + Number(review.rating)) / (current.count + 1);
+    current.count += 1;
+    reviewSummary.set(review.product_id, current);
+  }
 
   return (data || []).map((product): CatalogueProduct & { categoryId: string | null } => {
     const firstImage = [...(product.product_images || [])].sort((a,b)=>a.sort_order-b.sort_order)[0];
@@ -28,6 +40,8 @@ export async function getPublishedCatalogue() {
       image: firstImage ? supabase.storage.from(BUCKET).getPublicUrl(firstImage.storage_path).data.publicUrl : FALLBACK,
       isFeatured: product.is_featured,
       productType: product.product_type,
+      reviewCount: reviewSummary.get(product.id)?.count || 0,
+      averageRating: reviewSummary.get(product.id)?.average || 0,
     };
   });
 }
