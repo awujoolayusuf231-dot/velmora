@@ -27,7 +27,7 @@ export function PwaExperience() {
     if (!standalone) {
       const timer = window.setTimeout(() => {
         try {
-          if (!sessionStorage.getItem("velmora-install-dismissed")) setShowInstall(true);
+          if (!sessionStorage.getItem("velmora-install-dismissed-v3")) setShowInstall(true);
         } catch {
           setShowInstall(true);
         }
@@ -59,7 +59,7 @@ export function PwaExperience() {
 
   function dismissInstall() {
     setShowInstall(false);
-    try { sessionStorage.setItem("velmora-install-dismissed", "1"); } catch { /* Ignore unavailable storage. */ }
+    try { sessionStorage.setItem("velmora-install-dismissed-v3", "1"); } catch { /* Ignore unavailable storage. */ }
   }
 
   async function installApp() {
@@ -79,8 +79,8 @@ export function PwaExperience() {
     }
   }
 
-  const canShowInstallDialog = platform !== "other" || Boolean(installPrompt);
-  const actionLabel = platform === "ios" ? "Add Velmora to Home Screen" : "Install Velmora";
+  const canShowInstallDialog = true;
+  const actionLabel = platform === "ios" ? "Add Velmora to Home Screen" : installPrompt ? "Install Velmora" : platform === "android" ? "Install Velmora" : "How to install Velmora";
 
   return <>
     {showLaunch && <div className="pwa-launch" role="status" aria-label="Welcome to Velmora"><div className="pwa-launch-inner"><div className="pwa-launch-mark">velmora<span>.</span></div><div className="pwa-launch-line" /><div className="pwa-launch-caption">Discover more. Live better.</div></div></div>}
@@ -91,7 +91,7 @@ export function PwaExperience() {
         <span className="pwa-install-kicker">SHOP WITH EASE</span>
         <h2 id="pwa-install-title">Take Velmora with you.</h2>
         <p>Install the Velmora app for a smoother, app-like shopping experience right from your home screen.</p>
-        <button type="button" className="pwa-install-action" onClick={platform === "ios" ? () => setShowHelp((value) => !value) : installApp} aria-expanded={showHelp}>
+        <button type="button" className="pwa-install-action" onClick={platform === "ios" || !installPrompt ? () => setShowHelp((value) => !value) : installApp} aria-expanded={showHelp}>
           {platform === "ios" ? <Smartphone size={17}/> : <Download size={17}/>}
           {showHelp ? "Hide installation steps" : actionLabel}
         </button>
@@ -103,7 +103,11 @@ export function PwaExperience() {
             <span>1. In your browser, tap the <b>⋮ menu</b>.</span>
             <span>2. Tap <b>Install app</b> or <b>Add to Home screen</b>.</span>
             <span>3. Confirm <b>Install</b> or <b>Add</b>.</span>
-          </> : null}
+          </> : <>
+            <span>1. Open your browser menu (⋮ or ⋯).</span>
+            <span>2. Choose <b>Install Velmora</b> or <b>Install app</b>, if shown.</span>
+            <span>3. Confirm the browser installation prompt.</span>
+          </>}
         </div>}
         <button type="button" className="pwa-install-later" onClick={dismissInstall}>Maybe later</button>
       </section>
