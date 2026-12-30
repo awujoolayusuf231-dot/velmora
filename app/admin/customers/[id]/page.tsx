@@ -14,7 +14,7 @@ export default async function AdminCustomerDetailPage({params}:{params:Promise<{
   if(!admin) redirect("/account");
   const [{data:profile},{data:orders},{data:reviews,error}] = await Promise.all([
     supabase.from("profiles").select("id,full_name,phone").eq("id",id).maybeSingle(),
-    supabase.from("orders").select("id,order_number,total,status,payment_status,created_at,order_items(product_name,quantity)").eq("user_id",id).order("created_at",{ascending:false}).limit(100),
+    supabase.from("orders").select("id,order_number,customer_email,total,status,payment_status,created_at,order_items(product_name,quantity)").eq("user_id",id).order("created_at",{ascending:false}).limit(100),
     supabase.from("product_reviews").select("id,rating,review_text,status,created_at,products(name,slug)").eq("user_id",id).order("created_at",{ascending:false}).limit(200)
   ]);
   if(!profile && !orders?.length && !reviews?.length) notFound();
