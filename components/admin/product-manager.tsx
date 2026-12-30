@@ -16,7 +16,7 @@ type Product = {
   short_description: string | null; description: string | null; product_type: "physical" | "digital";
   price: number; compare_at_price: number | null; stock_quantity: number; track_inventory: boolean;
   is_published: boolean; is_featured: boolean; seo_title: string | null; seo_description: string | null;
-  product_images: ProductImage[]; product_variants: ProductVariant[]; categories: { name: string } | null;
+  specifications: { label: string; value: string }[]; product_images: ProductImage[]; product_variants: ProductVariant[]; categories: { name: string } | null;
 };
 
 const BUCKET = "velmora-product-images";
@@ -61,6 +61,18 @@ export function ProductManager({ initialProducts, categories: initialCategories 
       setNotice("Enter a valid product name, price and stock quantity.");
       return;
     }
+    let specifications: { label: string; value: string }[] = [];
+    const rawSpecifications = String(form.get("specifications") || "").trim();
+    if (rawSpecifications) {
+      try {
+        const parsed: unknown = JSON.parse(rawSpecifications);
+        if (!Array.isArray(parsed) || parsed.some((item) => !item || typeof item !== "object" || typeof (item as { label?: unknown }).label !== "string" || typeof (item as { value?: unknown }).value !== "string" || !(item as { label: string }).label.trim() || !(item as { value: string }).value.trim())) throw new Error("Specifications must be a JSON array of label/value pairs.");
+        specifications = parsed as { label: string; value: string }[];
+      } catch {
+        setNotice('Specifications must be valid JSON, e.g. [{"label":"Material","value":"Aluminium"}].');
+        return;
+      }
+    }
     const populatedVariants = variantDrafts.filter((variant) => variant.name.trim() || variant.sku.trim() || variant.optionsText.trim() || variant.price.trim());
     const validatedVariants: { id?: string; name: string; sku: string | null; options: Record<string, unknown>; price: number | null; stock_quantity: number; is_active: boolean }[] = [];
     for (const variant of populatedVariants) {
@@ -102,7 +114,7 @@ export function ProductManager({ initialProducts, categories: initialCategories 
       description: String(form.get("description") || "").trim() || null,
       product_type: String(form.get("product_type") || "physical") as "physical" | "digital",
       price, compare_at_price: String(form.get("compare_at_price") || "") ? Number(form.get("compare_at_price")) : null,
-      stock_quantity: stock, track_inventory: form.get("track_inventory") === "on",
+      stock_quantity: stock, track_inventory: form.get("track_inventory") === "on", specifications,
       is_published: form.get("is_published") === "on", is_featured: form.get("is_featured") === "on",
       seo_title: String(form.get("seo_title") || "").trim() || null,
       seo_description: String(form.get("seo_description") || "").trim() || null,
@@ -207,15 +219,27 @@ export function ProductManager({ initialProducts, categories: initialCategories 
   }
 
   async function togglePublished(product: Product) {
-    if (!product.is_published && (product.product_images?.length || 0) < 5) {
-      setNotice(`Add at least 5 product photos before publishing. This product currently has ${product.product_images?.length || 0}.`);
+    const imageCount = product.product_images?.length || 0;
+    if (!product.is_published && imageCount < 5) {
+      setNotice(`This product has ${imageCount} saved photo(s). Add ${5 - imageCount} more photo(s) before publishing.`);
       return;
     }
     setBusy(true); setNotice("");
-    const { error } = await supabase.from("products").update({ is_published: !product.is_published, updated_at: new Date().toISOString() }).eq("id", product.id);
-    if (error) setNotice(error.message);
-    else { setProducts((current) => current.map((p) => p.id === product.id ? { ...p, is_published: !p.is_published } : p)); setNotice(product.is_published ? "Product unpublished." : "Product published."); }
-    setBusy(false);
+    try {
+      const { data, error } = await supabase.from("products")
+        .update({ is_published: !product.is_published, updated_at: new Date().toISOString() })
+        .eq("id", product.id)
+        .select("id,is_published")
+        .single();
+      if (error) throw error;
+      setProducts((current) => current.map((p) => p.id === product.id ? { ...p, is_published: data.is_published } : p));
+      setNotice(data.is_published ? "Product published successfully." : "Product unpublished successfully.");
+      router.refresh();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Could not update product publishing status. Please try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function archiveProduct(product: Product) {
@@ -306,6 +330,10 @@ export function ProductManager({ initialProducts, categories: initialCategories 
             <label className="text-xs font-semibold text-neutral-600">Stock quantity<input name="stock_quantity" type="number" min="0" step="1" defaultValue={editing?.stock_quantity ?? 0} className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm font-normal"/></label>
             <label className="text-xs font-semibold text-neutral-600 sm:col-span-2">Short description<input name="short_description" maxLength={180} defaultValue={editing?.short_description || ""} className="mt-2 h-11 w-full rounded-lg border border-neutral-200 px-3 text-sm font-normal"/></label>
             <label className="text-xs font-semibold text-neutral-600 sm:col-span-2">Full description<textarea name="description" rows={4} defaultValue={editing?.description || ""} className="mt-2 w-full rounded-lg border border-neutral-200 p-3 text-sm font-normal outline-none focus:border-[#c9142d]"/></label>
+            <label className="text-xs font-semibold text-neutral-600 sm:col-span-2">Product specifications (optional)
+              <textarea name="specifications" rows={4} defaultValue={JSON.stringify(editing?.specifications || [], null, 2)} placeholder={'[{"label":"Material","value":"Aluminium"},{"label":"Connectivity","value":"Bluetooth 5.3"}]'} className="mt-2 w-full rounded-lg border border-neutral-200 p-3 font-mono text-xs font-normal outline-none focus:border-[#c9142d]"/>
+              <span className="mt-1 block text-[10px] font-normal text-neutral-400">Add customer-facing details as a JSON array of label/value pairs. Leave blank if not applicable.</span>
+            </label>
             <section className="sm:col-span-2 rounded-xl border border-neutral-200 p-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div><h3 className="text-sm font-semibold text-neutral-800">Product variants (optional)</h3><p className="mt-1 text-xs leading-5 text-neutral-500">Add choices such as colour, size, storage capacity or package. Each option can have its own SKU, price and stock.</p></div>

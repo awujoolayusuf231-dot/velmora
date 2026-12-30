@@ -15,7 +15,7 @@ async function getProduct(slug: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("products")
-    .select("id,name,slug,sku,short_description,description,product_type,price,compare_at_price,currency,stock_quantity,track_inventory,is_featured,seo_title,seo_description,categories(name),product_images(id,storage_path,alt_text,sort_order),product_variants(id,name,sku,options,price,stock_quantity,is_active)")
+    .select("id,name,slug,sku,short_description,description,product_type,price,compare_at_price,currency,stock_quantity,track_inventory,is_featured,seo_title,seo_description,specifications,categories(name),product_images(id,storage_path,alt_text,sort_order),product_variants(id,name,sku,options,price,stock_quantity,is_active)")
     .eq("slug", slug)
     .eq("is_published", true)
     .maybeSingle();
@@ -43,6 +43,7 @@ async function getProduct(slug: string) {
     trackInventory: data.track_inventory, isFeatured: data.is_featured,
     seoTitle: data.seo_title, seoDescription: data.seo_description,
     images: images.length ? images : [{ id: "fallback", url: FALLBACK, alt: data.name }],
+    specifications: Array.isArray(data.specifications) ? data.specifications.filter((spec: unknown): spec is { label: string; value: string } => Boolean(spec && typeof spec === "object" && "label" in spec && "value" in spec && typeof (spec as {label:unknown}).label === "string" && typeof (spec as {value:unknown}).value === "string")) : [],
     variants: (data.product_variants || []).filter((variant) => variant.is_active).map((variant) => ({
       id: variant.id, name: variant.name, sku: variant.sku, options: variant.options,
       price: variant.price == null ? null : Number(variant.price),
