@@ -36,6 +36,19 @@ export default async function HomePage() {
     throw new Error("The product collections are temporarily unavailable.");
   }
 
+  const productIds = (productResult.data || []).map((product) => product.id);
+  const { data: reviewRows, error: reviewError } = productIds.length
+    ? await supabase.from("product_reviews").select("product_id,rating").in("product_id", productIds).eq("status", "approved")
+    : { data: [], error: null };
+  if (reviewError) console.error("Velmora storefront review summary query failed:", reviewError.message);
+  const reviewSummary = new Map<string, { count: number; average: number }>();
+  for (const review of reviewRows || []) {
+    const current = reviewSummary.get(review.product_id) || { count: 0, average: 0 };
+    current.average = (current.average * current.count + Number(review.rating)) / (current.count + 1);
+    current.count += 1;
+    reviewSummary.set(review.product_id, current);
+  }
+
   const products = (productResult.data || []).map((product) => {
     const images = [...(product.product_images || [])].sort(
       (a, b) => a.sort_order - b.sort_order,
@@ -53,6 +66,8 @@ export default async function HomePage() {
       price: Number(product.price),
       image,
       description: product.short_description || product.description || "",
+      reviewCount: reviewSummary.get(product.id)?.count || 0,
+      averageRating: reviewSummary.get(product.id)?.average || 0,
       is_featured: product.is_featured,
       variants: (product.product_variants || []).map((variant) => ({ id: variant.id, name: variant.name, price: variant.price == null ? null : Number(variant.price), stock_quantity: variant.stock_quantity })),
     };
