@@ -53,7 +53,7 @@ export default async function InformationRoute({ params }: PageProps) {
 
     return (
       <main className="min-h-screen bg-[#fcfbfa] px-4 pb-20 text-[#171719] sm:px-8">
-        <header className="mx-auto flex h-[76px] max-w-7xl items-center justify-between border-b border-neutral-200">
+        <header className={`mx-auto flex h-[76px] max-w-7xl items-center justify-between border-b border-neutral-200 ${slug === "shop-all" ? "shop-all-page-header" : ""}`}>
           <Link href="/" className="text-3xl font-bold tracking-[-.08em]">velmora<span className="text-[#c9142d]">.</span></Link>
           <Link href="/" className="inline-flex items-center gap-2 text-xs font-semibold text-neutral-600 hover:text-[#c9142d]"><ArrowLeft size={15}/> Back to home</Link>
         </header>
