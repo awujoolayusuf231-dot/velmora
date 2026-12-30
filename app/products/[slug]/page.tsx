@@ -87,7 +87,7 @@ export default async function ProductPage({ params }: PageProps) {
   const { data: reviewRows, error: reviewError } = await supabase.from("product_reviews")
     .select("id,rating,review_text,created_at")
     .eq("product_id", product.id).eq("status", "approved")
-    .order("created_at", { ascending: false }).limit(30);
+    .order("created_at", { ascending: false });
   if (reviewError) console.error("Velmora product reviews query failed:", reviewError.message);
   const relatedIds = (relatedRows || []).map((row) => row.id);
   const { data: relatedReviewRows } = relatedIds.length
