@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, X, Share, PlusSquare } from "lucide-react";
+import { Download, X, Share, PlusSquare, HelpCircle } from "lucide-react";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
@@ -9,6 +9,7 @@ export function PwaExperience() {
   const [showLaunch, setShowLaunch] = useState(false);
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [showInstall, setShowInstall] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
 
   useEffect(() => {
@@ -23,7 +24,11 @@ export function PwaExperience() {
     setIsIOS(ios);
     if (!standalone) {
       const timer = window.setTimeout(() => {
-        if (!sessionStorage.getItem("velmora-install-dismissed")) setShowInstall(true);
+        try {
+          if (!sessionStorage.getItem("velmora-install-dismissed")) setShowInstall(true);
+        } catch {
+          setShowInstall(true);
+        }
       }, 2200);
       return () => window.clearTimeout(timer);
     }
@@ -44,7 +49,7 @@ export function PwaExperience() {
 
   useEffect(() => {
     const onInstall = (event: Event) => { event.preventDefault(); setInstallPrompt(event as InstallPromptEvent); };
-    const onInstalled = () => { setInstallPrompt(null); setShowInstall(false); };
+    const onInstalled = () => { setInstallPrompt(null); setShowInstall(false); setShowHelp(false); };
     window.addEventListener("beforeinstallprompt", onInstall);
     window.addEventListener("appinstalled", onInstalled);
     return () => { window.removeEventListener("beforeinstallprompt", onInstall); window.removeEventListener("appinstalled", onInstalled); };
@@ -57,10 +62,16 @@ export function PwaExperience() {
 
   async function installApp() {
     if (!installPrompt) return;
-    await installPrompt.prompt();
-    const choice = await installPrompt.userChoice;
-    setInstallPrompt(null);
-    if (choice.outcome === "accepted") setShowInstall(false);
+    try {
+      await installPrompt.prompt();
+      const choice = await installPrompt.userChoice;
+      setInstallPrompt(null);
+      if (choice.outcome === "accepted") setShowInstall(false);
+    } catch (error) {
+      console.error("Velmora installation prompt failed:", error);
+      setInstallPrompt(null);
+      setShowHelp(true);
+    }
   }
 
   return <>
@@ -72,8 +83,24 @@ export function PwaExperience() {
         <span className="pwa-install-kicker">SHOP WITH EASE</span>
         <h2 id="pwa-install-title">Take Velmora with you.</h2>
         <p>Install the Velmora app for a smoother, app-like shopping experience right from your home screen.</p>
-        {installPrompt ? <button className="pwa-install-action" onClick={installApp}><Download size={17}/> Install Velmora</button> : isIOS ? <div className="pwa-install-help"><span><Share size={16}/> Tap <b>Share</b> in Safari</span><span><PlusSquare size={16}/> Choose <b>Add to Home Screen</b></span></div> : <div className="pwa-install-help"><span>Open your browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.</span></div>}
-        <button className="pwa-install-later" onClick={dismissInstall}>Maybe later</button>
+        {installPrompt ? (
+          <button type="button" className="pwa-install-action" onClick={installApp}><Download size={17}/> Install Velmora</button>
+        ) : (
+          <button type="button" className="pwa-install-action" onClick={() => setShowHelp((value) => !value)} aria-expanded={showHelp}>
+            <HelpCircle size={17}/> {showHelp ? "Hide installation steps" : "How to install Velmora"}
+          </button>
+        )}
+        {showHelp && <div className="pwa-install-help" role="region" aria-label="Installation instructions">
+          {isIOS ? <>
+            <span><Share size={16}/> 1. Open this page in Safari and tap <b>Share</b>.</span>
+            <span><PlusSquare size={16}/> 2. Select <b>Add to Home Screen</b>, then tap <b>Add</b>.</span>
+          </> : <>
+            <span>1. Open your browser menu (⋮ or ⋯).</span>
+            <span>2. Choose <b>Install app</b> or <b>Add to Home screen</b>.</span>
+            <span>3. Follow the browser prompt to finish.</span>
+          </>}
+        </div>}
+        <button type="button" className="pwa-install-later" onClick={dismissInstall}>Maybe later</button>
       </section>
     </div>}
   </>;
