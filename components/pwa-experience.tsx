@@ -79,17 +79,12 @@ export function PwaExperience() {
     }
   }
 
-  const actionLabel = platform === "ios"
-    ? "Add Velmora to Home Screen"
-    : installPrompt
-      ? "Install Velmora"
-      : platform === "android"
-        ? "Install Velmora"
-        : "Installation options";
+  const canShowInstallDialog = platform !== "other" || Boolean(installPrompt);
+  const actionLabel = platform === "ios" ? "Add Velmora to Home Screen" : "Install Velmora";
 
   return <>
     {showLaunch && <div className="pwa-launch" role="status" aria-label="Welcome to Velmora"><div className="pwa-launch-inner"><div className="pwa-launch-mark">velmora<span>.</span></div><div className="pwa-launch-line" /><div className="pwa-launch-caption">Discover more. Live better.</div></div></div>}
-    {showInstall && <div className="pwa-install-backdrop" role="presentation">
+    {showInstall && canShowInstallDialog && <div className="pwa-install-backdrop" role="presentation">
       <section className="pwa-install-dialog" role="dialog" aria-modal="true" aria-labelledby="pwa-install-title">
         <button className="pwa-install-close" onClick={dismissInstall} aria-label="Close installation prompt"><X size={19}/></button>
         <div className="pwa-install-icon" aria-hidden="true"><span>v<span>.</span></span></div>
@@ -108,9 +103,7 @@ export function PwaExperience() {
             <span>1. In your browser, tap the <b>⋮ menu</b>.</span>
             <span>2. Tap <b>Install app</b> or <b>Add to Home screen</b>.</span>
             <span>3. Confirm <b>Install</b> or <b>Add</b>.</span>
-          </> : <>
-            <span>Open your browser menu and choose <b>Install Velmora</b> or <b>Install app</b>, if available.</span>
-          </>}
+          </> : null}
         </div>}
         <button type="button" className="pwa-install-later" onClick={dismissInstall}>Maybe later</button>
       </section>
