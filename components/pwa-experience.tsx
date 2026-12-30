@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Download, X, Share, PlusSquare, HelpCircle } from "lucide-react";
+import { Download, X, Share, PlusSquare, Smartphone } from "lucide-react";
 
 type InstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 
@@ -10,7 +10,7 @@ export function PwaExperience() {
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null);
   const [showInstall, setShowInstall] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
+  const [platform, setPlatform] = useState<"ios" | "android" | "other">("other");
 
   useEffect(() => {
     if ("serviceWorker" in navigator) {
@@ -19,9 +19,11 @@ export function PwaExperience() {
       else window.addEventListener("load", register, { once: true });
     }
 
+    const ua = window.navigator.userAgent;
+    const ios = /iphone|ipad|ipod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+    setPlatform(ios ? "ios" : /android/i.test(ua) ? "android" : "other");
+
     const standalone = window.matchMedia("(display-mode: standalone)").matches || (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
-    const ios = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
-    setIsIOS(ios);
     if (!standalone) {
       const timer = window.setTimeout(() => {
         try {
@@ -61,7 +63,10 @@ export function PwaExperience() {
   }
 
   async function installApp() {
-    if (!installPrompt) return;
+    if (!installPrompt) {
+      setShowHelp(true);
+      return;
+    }
     try {
       await installPrompt.prompt();
       const choice = await installPrompt.userChoice;
@@ -74,6 +79,14 @@ export function PwaExperience() {
     }
   }
 
+  const actionLabel = platform === "ios"
+    ? "Add Velmora to Home Screen"
+    : installPrompt
+      ? "Install Velmora"
+      : platform === "android"
+        ? "Install Velmora"
+        : "Installation options";
+
   return <>
     {showLaunch && <div className="pwa-launch" role="status" aria-label="Welcome to Velmora"><div className="pwa-launch-inner"><div className="pwa-launch-mark">velmora<span>.</span></div><div className="pwa-launch-line" /><div className="pwa-launch-caption">Discover more. Live better.</div></div></div>}
     {showInstall && <div className="pwa-install-backdrop" role="presentation">
@@ -83,21 +96,20 @@ export function PwaExperience() {
         <span className="pwa-install-kicker">SHOP WITH EASE</span>
         <h2 id="pwa-install-title">Take Velmora with you.</h2>
         <p>Install the Velmora app for a smoother, app-like shopping experience right from your home screen.</p>
-        {installPrompt ? (
-          <button type="button" className="pwa-install-action" onClick={installApp}><Download size={17}/> Install Velmora</button>
-        ) : (
-          <button type="button" className="pwa-install-action" onClick={() => setShowHelp((value) => !value)} aria-expanded={showHelp}>
-            <HelpCircle size={17}/> {showHelp ? "Hide installation steps" : "How to install Velmora"}
-          </button>
-        )}
+        <button type="button" className="pwa-install-action" onClick={platform === "ios" ? () => setShowHelp((value) => !value) : installApp} aria-expanded={showHelp}>
+          {platform === "ios" ? <Smartphone size={17}/> : <Download size={17}/>}
+          {showHelp ? "Hide installation steps" : actionLabel}
+        </button>
         {showHelp && <div className="pwa-install-help" role="region" aria-label="Installation instructions">
-          {isIOS ? <>
-            <span><Share size={16}/> 1. Open this page in Safari and tap <b>Share</b>.</span>
-            <span><PlusSquare size={16}/> 2. Select <b>Add to Home Screen</b>, then tap <b>Add</b>.</span>
+          {platform === "ios" ? <>
+            <span><Share size={16}/> 1. Open Velmora in <b>Safari</b> and tap the <b>Share</b> icon.</span>
+            <span><PlusSquare size={16}/> 2. Tap <b>Add to Home Screen</b>, then tap <b>Add</b>.</span>
+          </> : platform === "android" ? <>
+            <span>1. In your browser, tap the <b>⋮ menu</b>.</span>
+            <span>2. Tap <b>Install app</b> or <b>Add to Home screen</b>.</span>
+            <span>3. Confirm <b>Install</b> or <b>Add</b>.</span>
           </> : <>
-            <span>1. Open your browser menu (⋮ or ⋯).</span>
-            <span>2. Choose <b>Install app</b> or <b>Add to Home screen</b>.</span>
-            <span>3. Follow the browser prompt to finish.</span>
+            <span>Open your browser menu and choose <b>Install Velmora</b> or <b>Install app</b>, if available.</span>
           </>}
         </div>}
         <button type="button" className="pwa-install-later" onClick={dismissInstall}>Maybe later</button>
