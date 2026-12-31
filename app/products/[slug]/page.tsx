@@ -15,7 +15,7 @@ async function getProduct(slug: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("products")
-    .select("id,name,slug,sku,short_description,description,product_type,price,compare_at_price,currency,stock_quantity,track_inventory,is_featured,seo_title,seo_description,specifications,categories(name),product_images(id,storage_path,alt_text,sort_order),product_variants(id,name,sku,options,price,stock_quantity,is_active)")
+    .select("id,name,slug,sku,short_description,description,product_type,price,compare_at_price,currency,stock_quantity,track_inventory,is_featured,seo_title,seo_description,specifications,supplier_id,minimum_order_quantity,suppliers(name),categories(name),product_images(id,storage_path,alt_text,sort_order),product_variants(id,name,sku,options,price,stock_quantity,is_active)")
     .eq("slug", slug)
     .eq("is_published", true)
     .maybeSingle();
@@ -41,6 +41,9 @@ async function getProduct(slug: string) {
     compareAtPrice: data.compare_at_price == null ? null : Number(data.compare_at_price),
     currency: data.currency || "NGN", stockQuantity: data.stock_quantity,
     trackInventory: data.track_inventory, isFeatured: data.is_featured,
+    supplierId: data.supplier_id,
+    supplierName: data.suppliers?.name || null,
+    minimumOrderQuantity: Number(data.minimum_order_quantity || 1),
     seoTitle: data.seo_title, seoDescription: data.seo_description,
     images: images.length ? images : [{ id: "fallback", url: FALLBACK, alt: data.name }],
     specifications: Array.isArray(data.specifications) ? data.specifications.filter((spec: unknown): spec is { label: string; value: string } => Boolean(spec && typeof spec === "object" && "label" in spec && "value" in spec && typeof (spec as {label:unknown}).label === "string" && typeof (spec as {value:unknown}).value === "string")) : [],
