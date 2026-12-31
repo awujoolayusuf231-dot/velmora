@@ -12,7 +12,7 @@ type ProductImage = { id: string; storage_path: string; alt_text: string | null;
 type ProductVariant = { id: string; product_id: string; name: string; sku: string | null; options: Record<string, unknown>; price: number | null; stock_quantity: number; is_active: boolean };
 type VariantDraft = { id?: string; name: string; sku: string; optionsText: string; price: string; stockQuantity: string; isActive: boolean };
 type Product = {
-  id: string; category_id: string | null; name: string; slug: string; sku: string | null;
+  id: string; vendor_id?: string | null; category_id: string | null; name: string; slug: string; sku: string | null;
   short_description: string | null; description: string | null; product_type: "physical" | "digital";
   price: number; compare_at_price: number | null; stock_quantity: number; track_inventory: boolean;
   is_published: boolean; is_featured: boolean; seo_title: string | null; seo_description: string | null;
@@ -287,7 +287,7 @@ export function ProductManager({ initialProducts, categories: initialCategories 
                   return <tr key={product.id} className="border-b border-neutral-100 last:border-0">
                     <td className="py-4"><div className="flex items-center gap-3">
                       <div className="relative h-14 w-12 overflow-hidden rounded-lg bg-neutral-100">{imageUrl ? <Image src={imageUrl} alt={firstImage?.alt_text || product.name} fill sizes="48px" className="object-cover"/> : <div className="grid h-full place-items-center text-neutral-300"><ImagePlus size={18}/></div>}</div>
-                      <div><p className="font-semibold">{product.name}</p><p className="mt-1 text-xs text-neutral-400">{product.sku || product.slug}</p><p className={`mt-1 text-[10px] font-medium ${product.product_images.length >= 5 ? "text-emerald-700" : "text-red-600"}`}>{product.product_images.length} product photo(s) · 5 minimum</p></div>
+                      <div><p className="font-semibold">{product.name}</p><p className="mt-1 text-xs text-neutral-400">{product.sku || product.slug}</p><p className={`mt-1 text-[10px] font-semibold ${product.vendor_id ? "text-[#c9142d]" : "text-neutral-400"}`}>{product.vendor_id ? "Vendor submission · review required" : "Velmora catalogue"}</p><p className={`mt-1 text-[10px] font-medium ${product.product_images.length >= 5 ? "text-emerald-700" : "text-red-600"}`}>{product.product_images.length} product photo(s) · 5 minimum</p></div>
                     </div></td>
                     <td className="py-4 text-neutral-500">{product.categories?.name || "Uncategorised"}</td>
                     <td className="py-4 font-medium">{money(Number(product.price))}</td>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { VendorProductManager } from "@/components/vendor-product-manager";
 
 type SupplierProfile={id:string;name:string;contact_name:string|null;email:string|null;phone:string|null;whatsapp:string|null;address:string|null;account_status:string;is_active:boolean};
 type VendorProfile={id:string;business_name:string;contact_name:string|null;email:string|null;phone:string|null;whatsapp:string|null;address:string|null;about:string|null;store_slug:string|null;store_description:string|null;store_notice:string|null;account_status:string;is_active:boolean};
@@ -42,5 +43,6 @@ export function PartnerDashboard({kind,profile}:{kind:"supplier"|"vendor";profil
   {message&&<p role="status" className="mt-4 rounded-lg bg-neutral-50 p-3 text-sm">{message}</p>}
   <button disabled={busy} className="mt-5 rounded-lg bg-[#c9142d] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{busy?"Saving...":"Save business profile"}</button>
   </form>
+  {vendor&&status==="approved"&&profile.is_active&&<VendorProductManager vendorId={p.id}/>}
  </div></main>;
 }
