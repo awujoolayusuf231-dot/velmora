@@ -25,6 +25,8 @@ type Product = {
   compareAtPrice?: number | null;
   stockQuantity?: number;
   trackInventory?: boolean;
+  supplier_id?: string | null;
+  minimum_order_quantity?: number;
 };
 
 const heroSlides = [
@@ -64,13 +66,14 @@ const categoryFallbackImages = [
 const money = (value: number) =>
   new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(value);
 
-export function Storefront({ initialProducts, categories }: { initialProducts: Product[]; categories: { id: string; name: string; slug: string; image_url: string | null }[] }) {
+export function Storefront({ initialProducts, categories, supplierProducts = [] }: { initialProducts: Product[]; categories: { id: string; name: string; slug: string; image_url: string | null }[]; supplierProducts?: Product[] }) {
   const products = initialProducts;
   const collectionCategories = [
     ...categories.map((category, index) => ({ name: category.name, slug: category.slug, count: "Explore this collection", image: category.image_url || categoryFallbackImages[index % categoryFallbackImages.length], anchor: "shop" })),
     ...(products.some((product) => product.category === "Uncategorised") ? [{ name: "Uncategorised", slug: null, count: "Recently added products", image: categoryFallbackImages[0], anchor: "shop" }] : []),
   ];
-  const featuredProducts = products.filter((product) => product.is_featured);
+  const retailProducts = products.filter((product) => !product.supplier_id);
+  const featuredProducts = retailProducts.filter((product) => product.is_featured);
   const [slide, setSlide] = useState(0);
   const [activeCategory, setActiveCategory] = useState("All products");
   const [search, setSearch] = useState("");
@@ -110,7 +113,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
     return () => window.clearTimeout(timer);
   }, [notice]);
 
-  const filteredProducts = useMemo(() => products.filter((product) => {
+  const filteredProducts = useMemo(() => retailProducts.filter((product) => {
     const categoryMatch = activeCategory === "All products" || product.category === activeCategory;
     const queryMatch = !search || (product.name + " " + product.category + " " + product.description).toLowerCase().includes(search.toLowerCase());
     return categoryMatch && queryMatch;
@@ -121,7 +124,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
     if (sortBy === "rating") return (b.averageRating || 0) - (a.averageRating || 0);
     if (sortBy === "newest") return products.indexOf(b) - products.indexOf(a);
     return Number(b.is_featured) - Number(a.is_featured);
-  }), [activeCategory, search, sortBy, products]);
+  }), [activeCategory, search, sortBy, retailProducts]);
 
   const cartItems = Object.entries(cart).flatMap(([lineKey, quantity]) => {
     const [productId, variantId] = lineKey.split("::");
@@ -165,7 +168,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
         <div className="header-search"><Search size={18}/><input aria-label="Search products" placeholder="Search products, brands and categories..." value={search} onChange={(event) => { setSearch(event.target.value); setActiveCategory("All products"); }}/><button onClick={() => { setSearch(""); setActiveCategory("All products"); }}>Search</button></div>
         <div className="header-actions">
           
-          <Link className="header-account" href="/account">Account</Link><Link className="hidden text-xs font-semibold text-[#c9142d] lg:inline-flex" href="/signup?type=vendor">Sell on Velmora</Link>
+          <Link className="header-account" href="/account">Account</Link><Link className="hidden text-xs font-semibold text-[#c9142d] lg:inline-flex" href="/signup?type=vendor">Sell on Velmora</Link><Link className="hidden text-xs font-semibold text-neutral-600 lg:inline-flex" href="/wholesale">Wholesale</Link>
           <button className="icon-button wishlist-trigger" aria-label="Wishlist" onClick={() => setNotice("Wishlist is ready for your account setup")}><Heart size={21}/></button>
           <button className="bag-button" onClick={() => setCartOpen(true)} aria-label={`Shopping bag, ${cartCount} items`}>
             <ShoppingBag size={19}/><span className="bag-label">Bag</span><span className="bag-count">{cartCount}</span>
@@ -190,7 +193,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
             <div className="drawer-heading"><span className="wordmark">velmora<span>.</span></span><button className="icon-button" onClick={() => setMobileMenu(false)} aria-label="Close menu"><X/></button></div>
             <div className="mobile-menu-section">
               <strong>Explore</strong>
-              <Link href="/explore/shop-all" onClick={() => setMobileMenu(false)}>Shop all <ChevronRight/></Link>
+              <Link href="/explore/shop-all" onClick={() => setMobileMenu(false)}>Shop all <ChevronRight/></Link><Link href="/wholesale" onClick={() => setMobileMenu(false)}>Wholesale marketplace <ChevronRight/></Link>
               <Link href="/explore/collections" onClick={() => setMobileMenu(false)}>Collections <ChevronRight/></Link>
               <Link href="/explore/digital-essentials" onClick={() => setMobileMenu(false)}>Digital essentials <ChevronRight/></Link>
               <Link href="/explore/featured" onClick={() => setMobileMenu(false)}>Featured <ChevronRight/></Link><Link href="/signup?type=vendor" onClick={() => setMobileMenu(false)}>Become a vendor <ChevronRight/></Link><Link href="/signup?type=supplier" onClick={() => setMobileMenu(false)}>Become a supplier <ChevronRight/></Link>
@@ -321,6 +324,11 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
         ) : <div className="empty-state"><Sparkles size={26}/><h3>Featured products coming soon</h3><p>Products marked as featured in the admin dashboard will appear here.</p></div>}
       </section>
 
+      <section className="section products-section" id="wholesale">
+        <div className="section-heading"><div><span className="section-kicker">BUY IN BULK, BUY WITH CONFIDENCE</span><h2>Wholesale <em>marketplace.</em></h2><p className="mt-2 max-w-xl text-sm text-neutral-500">Discover approved supplier offers. Each listing clearly states its minimum order quantity before you buy.</p></div><Link className="subtle-link" href="/wholesale">Explore all wholesale offers <ArrowUpRight size={16}/></Link></div>
+        {supplierProducts.length ? <div className="product-grid">{supplierProducts.slice(0,8).map((product)=><article className="product-card" key={product.id}><div className="product-image-wrap"><Link href={`/products/${product.slug}`} aria-label={`View wholesale ${product.name}`}><Image src={product.image} alt={product.name} fill sizes="(max-width:700px) 50vw, (max-width:1100px) 33vw, 25vw"/></Link><span className="product-badge">Wholesale</span><Link className="quick-add" href={`/products/${product.slug}`}>View offer <ArrowUpRight size={16}/></Link></div><div className="product-info"><span className="product-category">{product.category}</span><h3><Link href={`/products/${product.slug}`}>{product.name}</Link></h3><p>{product.description}</p><div className="mt-2 text-xs font-semibold text-neutral-600">Minimum order: {product.minimum_order_quantity || 1} units</div><div className="product-bottom"><strong>{money(product.price)} <small className="font-normal text-neutral-500">/ unit</small></strong><Link href={`/products/${product.slug}`} aria-label={`View ${product.name}`}><ChevronRight size={18}/></Link></div></div></article>)}</div> : <div className="empty-state"><ShoppingBag size={26}/><h3>Wholesale offers are coming soon</h3><p>Approved supplier products will appear here when available.</p></div>}
+      </section>
+
       <section className="section digital-section" id="digital">
         <div className="section-heading">
           <div><span className="section-kicker">DOWNLOAD. USE. REPEAT.</span><h2>Useful ideas, <em>ready instantly.</em></h2></div>
@@ -344,7 +352,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
       <footer className="site-footer" id="about">
         <div className="footer-main">
           <div className="footer-brand"><Link href="/" className="wordmark">velmora<span>.</span></Link><p>Thoughtfully selected products for a better everyday.</p></div>
-          <div className="footer-column"><strong>Explore</strong><Link href="/explore/shop-all">Shop all</Link><Link href="/explore/collections">Collections</Link><Link href="/explore/digital-essentials">Digital essentials</Link><Link href="/explore/featured">Featured</Link></div>
+          <div className="footer-column"><strong>Explore</strong><Link href="/explore/shop-all">Shop all</Link><Link href="/wholesale">Wholesale marketplace</Link><Link href="/explore/collections">Collections</Link><Link href="/explore/digital-essentials">Digital essentials</Link><Link href="/explore/featured">Featured</Link></div>
           <div className="footer-column"><strong>Customer care</strong><Link href="/customer-care/contact-us">Contact us</Link><Link href="/customer-care/delivery-information">Delivery information</Link><Link href="/customer-care/returns-refunds">Returns & refunds</Link><Link href="/customer-care/faqs">FAQs</Link></div>
           <div className="footer-column"><strong>About Velmora</strong><Link href="/about/our-story">Our story</Link><Link href="/about/why-velmora">Why Velmora</Link><Link href="/about/privacy-policy">Privacy policy</Link><Link href="/about/terms-conditions">Terms & conditions</Link></div>
         </div>
