@@ -1,12 +1,11 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, House, Search, ShoppingBag, UserRound } from "lucide-react";
+import { House, Search, ShoppingBag, UserRound } from "lucide-react";
 
 const items = [
   { href: "/", label: "Home", icon: House, matches: (path: string) => path === "/" },
   { href: "/explore/shop-all", label: "Shop", icon: Search, matches: (path: string) => path.startsWith("/explore") || path.startsWith("/products") },
-  { href: "/discover", label: "Discover", icon: Compass, matches: (path: string) => path === "/discover" },
   { href: "/checkout", label: "Bag", icon: ShoppingBag, matches: (path: string) => path.startsWith("/checkout") || path.startsWith("/order-confirmation") },
   { href: "/account", label: "Account", icon: UserRound, matches: (path: string) => path.startsWith("/account") },
 ];
