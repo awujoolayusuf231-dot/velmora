@@ -85,7 +85,7 @@ begin
         supplier_id, vendor_id, supplier_catalogue_item_id, minimum_order_quantity, supplier_display_name
       ) values (
         new.name, v_slug,
-        case when nullif(trim(coalesce(new.supplier_sku, '')), '') is null then null else 'SUP-' || substr(replace(new.supplier_id::text, '-', ''), 1, 8) || '-' || trim(new.supplier_sku) end,
+        case when nullif(trim(coalesce(new.supplier_sku, '')), '') is null then null else 'SUP-' || substr(replace(new.supplier_id::text, '-', ''), 1, 8) || '-' || substr(replace(new.id::text, '-', ''), 1, 8) end,
         left(coalesce(new.description, ''), 240), new.description, 'physical', new.wholesale_price, 'NGN',
         new.available_quantity, true, true, false, '[]'::jsonb,
         new.supplier_id, null, new.id, new.minimum_order_quantity, v_supplier_name
