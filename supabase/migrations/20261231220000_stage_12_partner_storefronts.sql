@@ -95,3 +95,13 @@ end;
 $function$;
 revoke all on function public.update_my_vendor_storefront(text,text,text) from public,anon;
 grant execute on function public.update_my_vendor_storefront(text,text,text) to authenticated;
+
+-- Expose only public storefront fields, never vendor login/contact records.
+create or replace view public.vendor_storefronts
+with (security_barrier = true)
+as
+select id,business_name,store_slug,store_description,about,logo_url,banner_url,store_notice
+from public.vendors
+where account_status='approved' and is_active=true and store_slug is not null;
+grant select on public.vendor_storefronts to anon,authenticated;
+revoke select on public.vendors from anon;
