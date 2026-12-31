@@ -423,3 +423,84 @@ a { color: inherit; text-decoration: none; }
     border-radius: 19px;
   }
 }
+
+
+/* Homepage app-style floating header and mobile information architecture */
+.home-floating-header {
+  position: sticky;
+  top: 12px;
+  z-index: 125;
+  width: min(calc(100% - 36px), 1320px);
+  min-height: 72px;
+  height: auto;
+  margin: 12px auto 0;
+  padding: 12px 24px;
+  border: 1px solid rgba(25,25,27,.08);
+  border-radius: 22px;
+  background: rgba(255,255,255,.95);
+  box-shadow: 0 12px 34px rgba(20,20,20,.085), 0 2px 8px rgba(20,20,20,.035);
+  -webkit-backdrop-filter: blur(20px) saturate(1.45);
+  backdrop-filter: blur(20px) saturate(1.45);
+}
+.home-floating-header .header-search { min-width: 180px; }
+.site-footer { display: block; }
+
+@media (max-width: 700px) {
+  .home-floating-header {
+    top: calc(7px + env(safe-area-inset-top));
+    width: calc(100% - 20px);
+    min-height: 0;
+    margin: 7px auto 0;
+    padding: 10px 13px;
+    gap: 9px;
+    border-radius: 19px;
+  }
+  .home-floating-header .mobile-menu-trigger { width: 34px; height: 34px; flex: 0 0 34px; }
+  .home-floating-header .wordmark { font-size: 24px; letter-spacing: -.075em; }
+  .home-floating-header .header-actions { flex: 0 0 auto; }
+  .home-floating-header .bag-button { min-height: 36px; padding: 7px 8px; }
+  .home-floating-header .header-search {
+    order: 4;
+    flex: 1 0 100%;
+    width: 100%;
+    height: 39px;
+    margin-top: 1px;
+    border-radius: 999px;
+    padding-left: 13px;
+  }
+  .home-floating-header .header-search button { height: 29px; border-radius: 999px; }
+  .retail-category-nav {
+    margin: 10px 10px 0;
+    min-height: 39px;
+    padding: 7px 12px;
+    border: 1px solid rgba(20,20,20,.06);
+    border-radius: 13px;
+    background: #fff;
+  }
+  .site-footer { display: none !important; }
+  .mobile-menu {
+    width: min(390px, 88%);
+    max-height: 100dvh;
+    height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: max(20px, env(safe-area-inset-top)) 22px calc(30px + env(safe-area-inset-bottom));
+  }
+  .mobile-menu-section { padding: 16px 0 8px; border-bottom: 1px solid var(--line); }
+  .mobile-menu-section > strong {
+    display: block;
+    margin: 0 0 7px;
+    color: var(--red);
+    font-size: 10px;
+    font-weight: 850;
+    letter-spacing: .13em;
+    text-transform: uppercase;
+  }
+  .mobile-menu-section > a {
+    min-height: 43px;
+    border: 0;
+    font-size: 12px;
+    color: #333;
+  }
+  .mobile-menu-section > a svg { width: 15px; height: 15px; color: #999; }
+}
