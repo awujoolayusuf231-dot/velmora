@@ -38,7 +38,7 @@ function escapeHtml(value: string) {
 }
 
 async function sendEmail(row: Record<string, any>) {
-  if (!resendKey || !resendFrom || !row.recipient_email) throw new Error("Resend is not configured: add RESEND_API_KEY and RESEND_FROM_EMAIL.");
+  if (!resendKey || !resendFrom || !row.recipient_email) return "email_not_configured";
   const payload = row.payload ?? {};
   const href = siteUrl + String(payload.href ?? "/account");
   const html = `<div style="font-family:Arial,sans-serif;color:#171719;max-width:560px;margin:auto;padding:28px"><h2 style="color:#c9142d">Velmora</h2><h3>${escapeHtml(String(payload.title ?? "Account update"))}</h3><p>${escapeHtml(String(payload.body ?? ""))}</p><p><a href="${escapeHtml(href)}" style="display:inline-block;background:#c9142d;color:white;padding:12px 18px;text-decoration:none;border-radius:6px">View update</a></p><p style="color:#777;font-size:12px">You received this email about your Velmora account or order.</p></div>`;
@@ -100,7 +100,7 @@ Deno.serve(async (request: Request) => {
 
   try {
     const providerId = row.channel === "email" ? await sendEmail(row) : await sendPush(row);
-    const status = providerId === "no_devices" ? "skipped" : "sent";
+    const status = providerId === "no_devices" || providerId === "email_not_configured" ? "skipped" : "sent";
     await db.from("notification_outbox").update({ status, provider_message_id: providerId === "no_devices" ? null : providerId, sent_at: status === "sent" ? new Date().toISOString() : null, locked_at: null, last_error: null }).eq("id", rowId);
     return json({ ok: true, status });
   } catch (error) {
