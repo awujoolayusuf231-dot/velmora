@@ -105,3 +105,4 @@ from public.vendors
 where account_status='approved' and is_active=true and store_slug is not null;
 grant select on public.vendor_storefronts to anon,authenticated;
 revoke select on public.vendors from anon;
+drop policy if exists vendors_public_storefront_read on public.vendors;
