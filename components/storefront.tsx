@@ -159,7 +159,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
   return (
     <main className="site-shell">
       <div className="announcement"><span>VELMORA · EVERYDAY FINDS, BETTER VALUE · SHOP ACROSS NIGERIA</span><span className="announcement-right">Secure checkout <span>·</span> Customer support</span></div>
-      <header className="site-header retail-header">
+      <header className="site-header retail-header home-floating-header">
         <button className="icon-button mobile-menu-trigger" aria-label="Open menu" onClick={() => setMobileMenu(true)}><Menu size={22}/></button>
         <a href="#" className="wordmark" aria-label="Velmora home">velmora<span>.</span></a>
         <div className="header-search"><Search size={18}/><input aria-label="Search products" placeholder="Search products, brands and categories..." value={search} onChange={(event) => { setSearch(event.target.value); setActiveCategory("All products"); }}/><button onClick={() => { setSearch(""); setActiveCategory("All products"); }}>Search</button></div>
@@ -188,10 +188,28 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
         <div className="mobile-menu-overlay" onClick={() => setMobileMenu(false)}>
           <div className="mobile-menu" onClick={(event) => event.stopPropagation()}>
             <div className="drawer-heading"><span className="wordmark">velmora<span>.</span></span><button className="icon-button" onClick={() => setMobileMenu(false)} aria-label="Close menu"><X/></button></div>
-            <button onClick={() => chooseCategory("All products")}>Shop all <ChevronRight/></button>
-            {collectionCategories.map((category) => <button key={category.name} onClick={() => chooseCategory(category.name)}>{category.name}<ChevronRight/></button>)}
-            <Link href="/about/our-story" onClick={() => setMobileMenu(false)}>About Velmora</Link>
-            <Link href="/customer-care/contact-us" onClick={() => setMobileMenu(false)}>Contact & support</Link>
+            <div className="mobile-menu-section">
+              <strong>Explore</strong>
+              <Link href="/explore/shop-all" onClick={() => setMobileMenu(false)}>Shop all <ChevronRight/></Link>
+              <Link href="/explore/collections" onClick={() => setMobileMenu(false)}>Collections <ChevronRight/></Link>
+              <Link href="/explore/digital-essentials" onClick={() => setMobileMenu(false)}>Digital essentials <ChevronRight/></Link>
+              <Link href="/explore/featured" onClick={() => setMobileMenu(false)}>Featured <ChevronRight/></Link>
+              {collectionCategories.map((category) => category.slug ? <Link key={category.name} href={`/explore/collections/${category.slug}`} onClick={() => setMobileMenu(false)}>{category.name}<ChevronRight/></Link> : null)}
+            </div>
+            <div className="mobile-menu-section">
+              <strong>Customer care</strong>
+              <Link href="/customer-care/contact-us" onClick={() => setMobileMenu(false)}>Contact us <ChevronRight/></Link>
+              <Link href="/customer-care/delivery-information" onClick={() => setMobileMenu(false)}>Delivery information <ChevronRight/></Link>
+              <Link href="/customer-care/returns-refunds" onClick={() => setMobileMenu(false)}>Returns & refunds <ChevronRight/></Link>
+              <Link href="/customer-care/faqs" onClick={() => setMobileMenu(false)}>FAQs <ChevronRight/></Link>
+            </div>
+            <div className="mobile-menu-section">
+              <strong>About Velmora</strong>
+              <Link href="/about/our-story" onClick={() => setMobileMenu(false)}>Our story <ChevronRight/></Link>
+              <Link href="/about/why-velmora" onClick={() => setMobileMenu(false)}>Why Velmora <ChevronRight/></Link>
+              <Link href="/about/privacy-policy" onClick={() => setMobileMenu(false)}>Privacy policy <ChevronRight/></Link>
+              <Link href="/about/terms-conditions" onClick={() => setMobileMenu(false)}>Terms & conditions <ChevronRight/></Link>
+            </div>
           </div>
         </div>
       )}
