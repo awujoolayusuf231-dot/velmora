@@ -42,7 +42,7 @@ async function getProduct(slug: string) {
     currency: data.currency || "NGN", stockQuantity: data.stock_quantity,
     trackInventory: data.track_inventory, isFeatured: data.is_featured,
     supplierId: data.supplier_id,
-    supplierName: data.suppliers?.name || null,
+    supplierName: data.suppliers?.[0]?.name || null,
     minimumOrderQuantity: Number(data.minimum_order_quantity || 1),
     seoTitle: data.seo_title, seoDescription: data.seo_description,
     images: images.length ? images : [{ id: "fallback", url: FALLBACK, alt: data.name }],
