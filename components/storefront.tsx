@@ -165,7 +165,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
         <div className="header-search"><Search size={18}/><input aria-label="Search products" placeholder="Search products, brands and categories..." value={search} onChange={(event) => { setSearch(event.target.value); setActiveCategory("All products"); }}/><button onClick={() => { setSearch(""); setActiveCategory("All products"); }}>Search</button></div>
         <div className="header-actions">
           
-          <Link className="header-account" href="/account">Account</Link>
+          <Link className="header-account" href="/account">Account</Link><Link className="hidden text-xs font-semibold text-[#c9142d] lg:inline-flex" href="/signup?type=vendor">Sell on Velmora</Link>
           <button className="icon-button wishlist-trigger" aria-label="Wishlist" onClick={() => setNotice("Wishlist is ready for your account setup")}><Heart size={21}/></button>
           <button className="bag-button" onClick={() => setCartOpen(true)} aria-label={`Shopping bag, ${cartCount} items`}>
             <ShoppingBag size={19}/><span className="bag-label">Bag</span><span className="bag-count">{cartCount}</span>
@@ -193,7 +193,7 @@ export function Storefront({ initialProducts, categories }: { initialProducts: P
               <Link href="/explore/shop-all" onClick={() => setMobileMenu(false)}>Shop all <ChevronRight/></Link>
               <Link href="/explore/collections" onClick={() => setMobileMenu(false)}>Collections <ChevronRight/></Link>
               <Link href="/explore/digital-essentials" onClick={() => setMobileMenu(false)}>Digital essentials <ChevronRight/></Link>
-              <Link href="/explore/featured" onClick={() => setMobileMenu(false)}>Featured <ChevronRight/></Link>
+              <Link href="/explore/featured" onClick={() => setMobileMenu(false)}>Featured <ChevronRight/></Link><Link href="/signup?type=vendor" onClick={() => setMobileMenu(false)}>Become a vendor <ChevronRight/></Link><Link href="/signup?type=supplier" onClick={() => setMobileMenu(false)}>Become a supplier <ChevronRight/></Link>
               {collectionCategories.map((category) => category.slug ? <Link key={category.name} href={`/explore/collections/${category.slug}`} onClick={() => setMobileMenu(false)}>{category.name}<ChevronRight/></Link> : null)}
             </div>
             <div className="mobile-menu-section">
