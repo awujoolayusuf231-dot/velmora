@@ -352,7 +352,7 @@ a { color: inherit; text-decoration: none; }
 .catalogue-controls .product-count { padding:0; }
 .sort-control { display:flex; align-items:center; gap:8px; color:#666; font-size:11px; white-space:nowrap; }
 .sort-control select { border:1px solid #ddd; background:#fff; border-radius:3px; padding:8px 26px 8px 9px; color:#222; font-size:11px; }
-.retail-products .product-grid { grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px 12px; }
+.retail-products .product-grid { grid-template-columns:repeat(5,minmax(0,1fr)); gap:16px 12px; }
 .retail-products .product-card { padding:8px; border:1px solid #ececec; border-radius:4px; transition:box-shadow .2s,transform .2s; }
 .retail-products .product-card:hover { box-shadow:0 8px 24px rgba(0,0,0,.08); transform:translateY(-2px); }
 .retail-products .product-image-wrap { aspect-ratio:1/1; border-radius:3px; }
@@ -370,7 +370,7 @@ a { color: inherit; text-decoration: none; }
 .mobile-dock { display:none; }
 @media (max-width:700px) {
   body { padding-bottom: calc(104px + env(safe-area-inset-bottom)); }
-  .mobile-dock { position:fixed; z-index:120; display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:center; gap:3px; left:12px; right:12px; bottom:calc(10px + env(safe-area-inset-bottom)); min-height:72px; padding:7px 9px; border:1px solid rgba(20,20,20,.055); border-radius:999px; background:rgba(255,255,255,.96); backdrop-filter:blur(22px) saturate(1.5); -webkit-backdrop-filter:blur(22px) saturate(1.5); box-shadow:0 12px 38px rgba(20,20,20,.14),0 2px 8px rgba(20,20,20,.06); }
+  .mobile-dock { position:fixed; z-index:120; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); align-items:center; gap:3px; left:12px; right:12px; bottom:calc(10px + env(safe-area-inset-bottom)); min-height:72px; padding:7px 9px; border:1px solid rgba(20,20,20,.055); border-radius:999px; background:rgba(255,255,255,.96); backdrop-filter:blur(22px) saturate(1.5); -webkit-backdrop-filter:blur(22px) saturate(1.5); box-shadow:0 12px 38px rgba(20,20,20,.14),0 2px 8px rgba(20,20,20,.06); }
   .mobile-dock a { min-width:0; height:54px; border-radius:999px; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:3px; color:#777; text-decoration:none; transition:background .2s ease,color .2s ease,transform .2s ease; -webkit-tap-highlight-color:transparent; }
   .mobile-dock a span { font-size:9px; line-height:1; font-weight:650; letter-spacing:.01em; }
   .mobile-dock a svg { width:21px; height:21px; stroke-width:1.9; }
