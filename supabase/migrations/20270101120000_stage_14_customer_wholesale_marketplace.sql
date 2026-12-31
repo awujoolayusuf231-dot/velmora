@@ -9,6 +9,8 @@ create unique index if not exists products_supplier_catalogue_item_uidx
 alter table public.supplier_catalogue_items
   add column if not exists public_product_id uuid references public.products(id) on delete set null;
 grant select on public.supplier_catalogue_items to anon, authenticated;
+alter table public.supplier_catalogue_items drop constraint if exists supplier_catalogue_moq_checkout_limit;
+alter table public.supplier_catalogue_items add constraint supplier_catalogue_moq_checkout_limit check (minimum_order_quantity between 1 and 50);
 
 drop policy if exists supplier_catalogue_public_approved_read on public.supplier_catalogue_items;
 create policy supplier_catalogue_public_approved_read
