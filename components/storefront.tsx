@@ -149,7 +149,8 @@ export function Storefront({ initialProducts, categories, supplierProducts = [] 
       const next = { ...current };
       const product = products.find((item) => item.id === id.split("::")[0]);
       const minimum = product?.supplier_id ? Math.max(1, product.minimum_order_quantity || 1) : 1;
-      const quantity = Math.max(minimum, (next[id] || 0) + delta);
+      const quantity = (next[id] || 0) + delta;
+      if (product?.supplier_id && quantity < minimum) return current;
       if (quantity <= 0) delete next[id];
       else next[id] = quantity;
       return next;
