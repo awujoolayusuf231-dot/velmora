@@ -147,7 +147,9 @@ export function Storefront({ initialProducts, categories, supplierProducts = [] 
   function updateQuantity(id: string, delta: number) {
     setCart((current) => {
       const next = { ...current };
-      const quantity = (next[id] || 0) + delta;
+      const product = products.find((item) => item.id === id.split("::")[0]);
+      const minimum = product?.supplier_id ? Math.max(1, product.minimum_order_quantity || 1) : 1;
+      const quantity = Math.max(minimum, (next[id] || 0) + delta);
       if (quantity <= 0) delete next[id];
       else next[id] = quantity;
       return next;
@@ -176,7 +178,7 @@ export function Storefront({ initialProducts, categories, supplierProducts = [] 
         </div>
       </header>
 
-      <nav className="retail-category-nav" aria-label="Shop categories"><Link href="/explore/shop-all">All products</Link>{categories.map((category) => <Link key={category.id} href={`/explore/collections/${category.slug}`}>{category.name}</Link>)}<Link href="/explore/featured">Featured</Link></nav>
+      <nav className="retail-category-nav" aria-label="Shop categories"><Link href="/explore/shop-all">All products</Link>{categories.map((category) => <Link key={category.id} href={`/explore/collections/${category.slug}`}>{category.name}</Link>)}<Link href="/explore/featured">Featured</Link><Link href="/wholesale">Wholesale</Link></nav>
 
       {searchOpen && (
         <div className="search-panel">
@@ -368,7 +370,7 @@ export function Storefront({ initialProducts, categories, supplierProducts = [] 
                 <div className="cart-list">{cartItems.map(({ lineKey, product, variant, variantMissing, unitPrice, quantity }) => (
                   <div className="cart-row" key={lineKey}>
                     <div className="cart-thumb"><Image src={product.image} alt={product.name} fill sizes="90px"/></div>
-                    <div className="cart-product"><strong>{product.name}</strong>{variant && <small>Option: {variant.name}</small>}{variantMissing && <small>This option is unavailable. Remove this item.</small>}<span>{money(unitPrice)}</span><div className="quantity-control"><button onClick={() => updateQuantity(lineKey, -1)} aria-label="Decrease quantity"><Minus size={13}/></button><span>{quantity}</span><button onClick={() => updateQuantity(lineKey, 1)} aria-label="Increase quantity"><Plus size={13}/></button></div></div>
+                    <div className="cart-product"><strong>{product.name}</strong>{variant && <small>Option: {variant.name}</small>}{product.supplier_id && <small>Wholesale · MOQ {product.minimum_order_quantity} units</small>}{variantMissing && <small>This option is unavailable. Remove this item.</small>}<span>{money(unitPrice)}</span><div className="quantity-control"><button disabled={Boolean(product.supplier_id) && quantity <= Math.max(1, product.minimum_order_quantity || 1)} onClick={() => updateQuantity(lineKey, -1)} aria-label="Decrease quantity" className={Boolean(product.supplier_id) && quantity <= Math.max(1, product.minimum_order_quantity || 1) ? "cursor-not-allowed opacity-30" : ""}><Minus size={13}/></button><span>{quantity}</span><button onClick={() => updateQuantity(lineKey, 1)} aria-label="Increase quantity"><Plus size={13}/></button></div></div>
                     <button className="remove-item" onClick={() => setCart((current) => { const next = { ...current }; delete next[lineKey]; return next; })} aria-label="Remove product"><X size={16}/></button>
                   </div>
                 ))}</div>
