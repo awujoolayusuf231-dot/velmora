@@ -1,4 +1,7 @@
 -- Stage 11 extension: self-service supplier and vendor accounts.
+alter table public.user_roles drop constraint if exists user_roles_role_check;
+alter table public.user_roles add constraint user_roles_role_check
+  check (role = any (array['admin'::text,'customer'::text,'supplier'::text,'vendor'::text]));
 alter table public.suppliers
   add column if not exists user_id uuid references auth.users(id) on delete set null,
   add column if not exists account_status text not null default 'approved'
