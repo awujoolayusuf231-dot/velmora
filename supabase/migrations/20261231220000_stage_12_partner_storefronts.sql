@@ -64,3 +64,34 @@ using (account_status = 'approved' and is_active = true and store_slug is not nu
 
 comment on column public.products.vendor_id is 'Owning vendor for vendor marketplace products; null for Velmora-owned products.';
 comment on column public.products.supplier_id is 'Wholesale source supplier; supplier products are not automatically public retail listings.';
+
+
+-- Vendor owners can update their public storefront presentation; admin approval remains immutable here.
+create or replace function public.update_my_vendor_storefront(
+  p_store_slug text,
+  p_store_description text,
+  p_store_notice text
+) returns void
+language plpgsql security definer set search_path=''
+as $function$
+declare
+  v_slug text := lower(regexp_replace(btrim(coalesce(p_store_slug,'')), '[^a-zA-Z0-9-]+', '-', 'g'));
+begin
+  if auth.uid() is null then raise exception 'Sign in required'; end if;
+  if char_length(v_slug) < 3 or char_length(v_slug) > 60 then
+    raise exception 'Store URL must be between 3 and 60 characters.';
+  end if;
+  if exists(select 1 from public.vendors v where lower(v.store_slug)=v_slug and v.user_id<>(select auth.uid())) then
+    raise exception 'That store URL is already in use.';
+  end if;
+  update public.vendors set
+    store_slug=v_slug,
+    store_description=nullif(left(btrim(coalesce(p_store_description,'')),1200),''),
+    store_notice=nullif(left(btrim(coalesce(p_store_notice,'')),300),''),
+    updated_at=now()
+  where user_id=(select auth.uid());
+  if not found then raise exception 'Vendor account not found'; end if;
+end;
+$function$;
+revoke all on function public.update_my_vendor_storefront(text,text,text) from public,anon;
+grant execute on function public.update_my_vendor_storefront(text,text,text) to authenticated;
