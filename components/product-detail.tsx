@@ -68,7 +68,7 @@ export function ProductDetail({ product }: { product: Product }) {
         {product.supplierId && <div className="mt-4 rounded-xl border border-[#f1d6d9] bg-[#fff7f7] p-4"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#c9142d]">Verified supplier wholesale offer</p><p className="mt-1 text-sm font-semibold">{product.supplierName || "Velmora supplier"}</p><p className="mt-2 text-xs leading-5 text-neutral-600">Minimum order: <strong>{minimumQuantity} units</strong>. Wholesale price is per unit; your order must meet this minimum.</p></div>}
         {requiresVariant && <div className="mt-6">
           <label htmlFor="product-variant" className="mb-2 block text-xs font-semibold text-neutral-700">Choose an option <span className="text-[#c9142d]">*</span></label>
-          <select id="product-variant" value={selectedVariantId} onChange={(event) => { setSelectedVariantId(event.target.value); setQuantity(1); setAdded(false); }} className="h-12 w-full border border-neutral-200 bg-white px-3 text-sm outline-none focus:border-[#c9142d]">
+          <select id="product-variant" value={selectedVariantId} onChange={(event) => { setSelectedVariantId(event.target.value); setQuantity(minimumQuantity); setAdded(false); }} className="h-12 w-full border border-neutral-200 bg-white px-3 text-sm outline-none focus:border-[#c9142d]">
             <option value="">Select an available option</option>
             {product.variants.map((variant) => <option key={variant.id} value={variant.id} disabled={product.trackInventory && variant.stockQuantity <= 0}>{variant.name}{product.trackInventory && variant.stockQuantity <= 0 ? " — Out of stock" : ""}</option>)}
           </select>
