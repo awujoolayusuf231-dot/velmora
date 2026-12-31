@@ -7,6 +7,7 @@ create unique index if not exists products_supplier_catalogue_item_uidx
 
 alter table public.supplier_catalogue_items
   add column if not exists public_product_id uuid references public.products(id) on delete set null;
+grant select on public.supplier_catalogue_items to anon, authenticated;
 
 drop policy if exists supplier_catalogue_public_approved_read on public.supplier_catalogue_items;
 create policy supplier_catalogue_public_approved_read
@@ -66,7 +67,7 @@ begin
       ) returning id into v_product_id;
     end if;
     update public.supplier_catalogue_items set public_product_id = v_product_id where id = new.id;
-  elsif old.public_product_id is not null then
+  elsif tg_op = 'UPDATE' and old.public_product_id is not null then
     update public.products set is_published = false, updated_at = now()
     where id = old.public_product_id and supplier_catalogue_item_id = old.id;
   end if;
@@ -104,3 +105,25 @@ create trigger enforce_supplier_product_moq_trigger
   for each row execute function public.enforce_supplier_product_moq();
 
 comment on column public.products.minimum_order_quantity is 'Minimum quantity required when purchasing a supplier wholesale listing; vendor retail products default to 1.';
+
+create or replace function public.sync_supplier_account_product_visibility()
+returns trigger language plpgsql security definer set search_path = ''
+as $$
+begin
+  if new.account_status <> 'approved' or new.is_active is not true then
+    update public.products set is_published = false, updated_at = now()
+    where supplier_id = new.id and supplier_catalogue_item_id is not null;
+  else
+    update public.products p set is_published = true, updated_at = now()
+    from public.supplier_catalogue_items s
+    where p.supplier_catalogue_item_id = s.id
+      and s.supplier_id = new.id and s.status = 'approved';
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.sync_supplier_account_product_visibility() from public, anon, authenticated;
+drop trigger if exists sync_supplier_account_product_visibility_trigger on public.suppliers;
+create trigger sync_supplier_account_product_visibility_trigger
+  after update of account_status, is_active on public.suppliers
+  for each row execute function public.sync_supplier_account_product_visibility();
