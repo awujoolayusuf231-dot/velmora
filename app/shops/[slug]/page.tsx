@@ -10,9 +10,9 @@ type Props = { params: Promise<{ slug: string }> };
 
 async function loadStore(slug: string) {
   const sb = await createClient();
-  const { data: vendor, error } = await sb.from("vendors")
+  const { data: vendor, error } = await sb.from("vendor_storefronts")
     .select("id,business_name,store_slug,store_description,about,logo_url,banner_url,store_notice")
-    .eq("store_slug", slug.toLowerCase()).eq("account_status", "approved").eq("is_active", true).maybeSingle();
+    .eq("store_slug", slug.toLowerCase()).maybeSingle();
   if (error || !vendor) return null;
   const { data: rows, error: productError } = await sb.from("products")
     .select("id,name,slug,short_description,price,compare_at_price,stock_quantity,track_inventory,product_images(storage_path,alt_text,sort_order)")
