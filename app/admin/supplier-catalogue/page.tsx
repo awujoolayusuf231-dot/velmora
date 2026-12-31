@@ -1,0 +1,5 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { SupplierCatalogueReview } from "@/components/admin/supplier-catalogue-review";
+export const dynamic="force-dynamic";
+export default async function AdminSupplierCataloguePage(){const sb=await createClient();const{data:{user}}=await sb.auth.getUser();if(!user)redirect("/login?next=/admin/supplier-catalogue");const{data:role}=await sb.from("user_roles").select("role").eq("user_id",user.id).eq("role","admin").maybeSingle();if(!role)redirect("/account");const{data,error}=await sb.from("supplier_catalogue_items").select("id,name,supplier_sku,category_name,description,wholesale_price,minimum_order_quantity,available_quantity,lead_time_days,status,admin_note,suppliers(name)").order("created_at",{ascending:false});if(error)throw new Error("Unable to load supplier wholesale offers: "+error.message);return <SupplierCatalogueReview initialItems={(data||[]) as never}/>;}
