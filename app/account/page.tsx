@@ -45,7 +45,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
   return (
     <main className="min-h-screen bg-[#f7f6f4] text-[#171719]">
-      <header className="sticky top-0 z-50 border-b border-neutral-200/80 bg-white/95 shadow-sm backdrop-blur">
+      <header className="app-floating-header">
         <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-4 px-4 sm:px-7">
           <Link href="/" className="text-[27px] font-black tracking-[-.08em]">velmora<span className="text-[#c9142d]">.</span></Link>
           <nav className="hidden items-center gap-7 text-sm font-medium text-neutral-600 sm:flex"><Link href="/" className="hover:text-[#c9142d]">Shop</Link><Link href="/account" className="text-[#c9142d]">My account</Link><Link href="/account/orders" className="hover:text-[#c9142d]">Orders</Link></nav>

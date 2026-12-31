@@ -24,7 +24,7 @@ export default async function CustomerOrderDetailPage({ params }: { params: Prom
   const exceptional = order.status === "cancelled" || order.status === "refunded";
   return (
     <main className="min-h-screen bg-[#f7f6f4] text-[#171719]">
-      <header className="sticky top-0 z-50 border-b border-neutral-200/80 bg-white/95 shadow-sm backdrop-blur"><div className="mx-auto flex h-[68px] max-w-5xl items-center justify-between gap-4 px-4 sm:px-7"><Link href="/" className="text-[27px] font-black tracking-[-.08em]">velmora<span className="text-[#c9142d]">.</span></Link><div className="flex items-center gap-3"><NotificationBell/><Link href="/account/orders" className="text-xs font-semibold text-[#c9142d] sm:text-sm">Order history</Link></div></div></header>
+      <header className="app-floating-header"><div className="mx-auto flex h-[68px] max-w-5xl items-center justify-between gap-4 px-4 sm:px-7"><Link href="/" className="text-[27px] font-black tracking-[-.08em]">velmora<span className="text-[#c9142d]">.</span></Link><div className="flex items-center gap-3"><NotificationBell/><Link href="/account/orders" className="text-xs font-semibold text-[#c9142d] sm:text-sm">Order history</Link></div></div></header>
       <div className="mx-auto max-w-3xl px-4 py-7 sm:px-7 sm:py-9">
       <section className="mt-9 rounded-2xl border border-neutral-200 bg-white p-6 sm:p-9">
         <p className="text-xs font-bold uppercase tracking-[.2em] text-[#c9142d]">Order details</p><h1 className="mt-2 text-2xl font-semibold sm:text-3xl">{order.order_number}</h1><p className="mt-2 text-xs text-neutral-500">Placed {new Date(order.created_at).toLocaleString("en-NG",{dateStyle:"long",timeStyle:"short"})}</p>
