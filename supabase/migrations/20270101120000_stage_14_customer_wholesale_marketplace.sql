@@ -1,7 +1,8 @@
 -- Stage 14: publish approved supplier offers to a separate wholesale shopping experience.
 alter table public.products
   add column if not exists supplier_catalogue_item_id uuid references public.supplier_catalogue_items(id) on delete set null,
-  add column if not exists minimum_order_quantity integer not null default 1 check (minimum_order_quantity > 0);
+  add column if not exists minimum_order_quantity integer not null default 1 check (minimum_order_quantity > 0),
+  add column if not exists supplier_display_name text;
 create unique index if not exists products_supplier_catalogue_item_uidx
   on public.products(supplier_catalogue_item_id) where supplier_catalogue_item_id is not null;
 
@@ -14,10 +15,8 @@ create policy supplier_catalogue_public_approved_read
   on public.supplier_catalogue_items for select to anon, authenticated
   using (
     status = 'approved'
-    and exists (
-      select 1 from public.suppliers s
-      where s.id = supplier_id and s.account_status = 'approved' and s.is_active = true
-    )
+    and public_product_id is not null
+    and exists (select 1 from public.products p where p.id = public_product_id and p.is_published = true)
   );
 
 -- Prevent supplier-owned updates from forging the product mirror reference.
@@ -52,9 +51,11 @@ as $$
 declare
   v_slug text;
   v_product_id uuid;
+  v_supplier_name text;
 begin
   if new.status = 'approved'
      and exists (select 1 from public.suppliers s where s.id = new.supplier_id and s.account_status = 'approved' and s.is_active = true) then
+    select s.name into v_supplier_name from public.suppliers s where s.id = new.supplier_id;
     v_slug := trim(both '-' from regexp_replace(lower(new.name), '[^a-z0-9]+', '-', 'g')) || '-wholesale-' || substr(replace(new.id::text, '-', ''), 1, 8);
     if new.public_product_id is not null then
       update public.products
@@ -71,6 +72,7 @@ begin
           vendor_id = null,
           supplier_catalogue_item_id = new.id,
           minimum_order_quantity = new.minimum_order_quantity,
+          supplier_display_name = v_supplier_name,
           product_type = 'physical',
           updated_at = now()
       where id = new.public_product_id
@@ -80,13 +82,13 @@ begin
       insert into public.products (
         name, slug, sku, short_description, description, product_type, price, currency,
         stock_quantity, track_inventory, is_published, is_featured, specifications,
-        supplier_id, vendor_id, supplier_catalogue_item_id, minimum_order_quantity
+        supplier_id, vendor_id, supplier_catalogue_item_id, minimum_order_quantity, supplier_display_name
       ) values (
         new.name, v_slug,
         case when nullif(trim(coalesce(new.supplier_sku, '')), '') is null then null else 'SUP-' || substr(replace(new.supplier_id::text, '-', ''), 1, 8) || '-' || trim(new.supplier_sku) end,
         left(coalesce(new.description, ''), 240), new.description, 'physical', new.wholesale_price, 'NGN',
         new.available_quantity, true, true, false, '[]'::jsonb,
-        new.supplier_id, null, new.id, new.minimum_order_quantity
+        new.supplier_id, null, new.id, new.minimum_order_quantity, v_supplier_name
       ) returning id into v_product_id;
     end if;
     update public.supplier_catalogue_items set public_product_id = v_product_id where id = new.id;
