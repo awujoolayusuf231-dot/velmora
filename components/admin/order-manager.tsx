@@ -9,6 +9,7 @@ type Order = {
   total: number; status: string; payment_status: string; delivery_fee_status?: string; delivery_partner_name?: string | null; delivery_partner_phone?: string | null; delivery_fee_quoted?: number | null; delivery_fee_note?: string | null; delivery_reference?: string | null; payment_attention_required?: boolean; payment_attention_note?: string | null; created_at: string; delivery_address: Record<string,string> | null;
   payments?: { id: string; provider: string; provider_reference: string | null; amount: number; currency: string; status: string; paid_at: string | null; created_at: string }[];
   order_items: { id: string; product_name: string; quantity: number; unit_price: number; line_total: number; variant_details: Record<string,unknown> }[];
+  delivery_events?: { id:string; event_type:string; description:string; customer_visible:boolean; created_at:string }[];
 };
 const statuses = ["pending","confirmed","processing","ready_for_dispatch","dispatched","delivered","cancelled","refunded"];
 const money = (value: number) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(value);
@@ -43,23 +44,53 @@ export function OrderManager({ initialOrders }: { initialOrders: Order[] }) {
     } catch (err) { setMessage(err instanceof Error ? err.message : "Could not save delivery details."); }
     finally { setBusyId(""); }
   }
+  async function addDeliveryEvent(orderId: string, form: HTMLFormElement) {
+    setBusyId(orderId); setMessage("");
+    const data = new FormData(form);
+    const eventType = String(data.get("event_type") || "note");
+    const description = String(data.get("event_description") || "").trim();
+    const customerVisible = data.get("customer_visible") === "on";
+    if (description.length < 2 || description.length > 500) { setMessage("Enter a delivery update between 2 and 500 characters."); setBusyId(""); return; }
+    try {
+      const supabase = createClient();
+      const { data: event, error } = await supabase.from("order_delivery_events")
+        .insert({ order_id: orderId, event_type: eventType, description, customer_visible: customerVisible })
+        .select("id,event_type,description,customer_visible,created_at").single();
+      if (error) throw error;
+      setOrders(current => current.map(order => order.id === orderId
+        ? { ...order, delivery_events: [...(order.delivery_events || []), event] } : order));
+      form.reset();
+      setMessage("Delivery update recorded.");
+    } catch (err) { setMessage(err instanceof Error ? err.message : "Could not record delivery update."); }
+    finally { setBusyId(""); }
+  }
   async function updateStatus(id: string, status: string) {
     setBusyId(id); setMessage("");
     try {
       const supabase = createClient();
       const { data, error } = await supabase.from("orders").update({ status, updated_at: new Date().toISOString() }).eq("id", id).select("id,status").single();
       if (error) throw error;
+      const eventType: Record<string,string> = { processing:"packed", ready_for_dispatch:"ready_for_dispatch", dispatched:"dispatched", delivered:"delivered", cancelled:"delivery_exception" };
+      let eventNotice = "";
+      if (eventType[status]) {
+        const { error: eventError } = await supabase.from("order_delivery_events").insert({
+          order_id: id, event_type: eventType[status],
+          description: status === "cancelled" ? "Order was cancelled by Velmora." : "Order status updated to " + status.replaceAll("_"," ") + ".",
+          customer_visible: true
+        });
+        if (eventError) eventNotice = " Status saved, but delivery timeline update failed: " + eventError.message;
+      }
       setOrders((current) => current.map((order) => order.id === id ? { ...order, status: data.status } : order));
       if (status === "cancelled") {
         const { data: restock, error: restockError } = await supabase.rpc("restock_velmora_cancelled_order", { p_order_id: id });
         if (restockError) {
-          setMessage("Order cancelled, but stock restoration needs admin review: " + restockError.message);
+          setMessage("Order cancelled, but stock restoration needs admin review: " + restockError.message + eventNotice);
         } else {
           const count = Number((restock as { movement_count?: number } | null)?.movement_count ?? 0);
-          setMessage(count > 0 ? `Order cancelled. Stock restored for ${count} item line(s).` : "Order cancelled. No eligible stock deduction was found to reverse.");
+          setMessage((count > 0 ? `Order cancelled. Stock restored for ${count} item line(s).` : "Order cancelled. No eligible stock deduction was found to reverse.") + eventNotice);
         }
       } else {
-        setMessage("Order status updated.");
+        setMessage("Order status updated." + eventNotice);
       }
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Could not update this order.");
@@ -89,6 +120,15 @@ export function OrderManager({ initialOrders }: { initialOrders: Order[] }) {
           <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-[11px] text-neutral-500">Keep this fee separate from the product order total.</p><button disabled={busyId===order.id} className="bg-[#c9142d] px-4 py-2.5 text-xs font-semibold text-white disabled:opacity-50">Save delivery details</button></div>
         </form>
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4"><span className="text-xs text-neutral-500">Delivery fee is separate and must be arranged with the delivery partner.</span><label className="flex items-center gap-2 text-xs font-semibold">Order status<select disabled={busyId===order.id} value={order.status} onChange={(e)=>void updateStatus(order.id,e.target.value)} className="h-10 border border-neutral-300 bg-white px-3 text-xs capitalize">{statuses.map((status)=><option key={status} value={status}>{status.replaceAll("_"," ")}</option>)}</select>{busyId===order.id && <LoaderCircle className="animate-spin text-[#c9142d]" size={16}/>}</label></div>
+        <section className="mt-5 border-t border-neutral-100 pt-4"><h3 className="text-sm font-semibold">Dispatch & delivery timeline</h3>
+          {!!order.delivery_events?.length && <ol className="mt-3 space-y-2">{order.delivery_events.map(event=><li key={event.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-neutral-50 px-3 py-2"><span className="text-xs"><strong className="capitalize">{event.event_type.replaceAll("_"," ")}</strong> — {event.description}</span><span className="text-[10px] text-neutral-400">{event.customer_visible?"Customer visible":"Internal only"} · {new Date(event.created_at).toLocaleDateString("en-NG")}</span></li>)}</ol>}
+          <form onSubmit={event=>{event.preventDefault();void addDeliveryEvent(order.id,event.currentTarget);}} className="mt-3 grid gap-2 sm:grid-cols-[170px_1fr_auto]">
+            <select name="event_type" className="h-10 border border-neutral-300 bg-white px-2 text-xs"><option value="packed">Packed</option><option value="ready_for_dispatch">Ready for dispatch</option><option value="dispatched">Dispatched</option><option value="in_transit">In transit</option><option value="delivery_attempted">Delivery attempted</option><option value="delivery_exception">Delivery exception</option><option value="note">Other update</option></select>
+            <input name="event_description" required minLength={2} maxLength={500} placeholder="Add dispatch or delivery progress..." className="h-10 border border-neutral-300 bg-white px-3 text-xs"/>
+            <button disabled={busyId===order.id} className="h-10 rounded-lg bg-neutral-900 px-4 text-xs font-semibold text-white disabled:opacity-50">Add update</button>
+            <label className="flex items-center gap-2 text-[11px] text-neutral-500 sm:col-span-3"><input type="checkbox" name="customer_visible" defaultChecked/> Show this update to the customer</label>
+          </form>
+        </section>
       </article>)}
     </div>
   );
