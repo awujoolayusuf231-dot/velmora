@@ -20,6 +20,29 @@ create policy supplier_catalogue_public_approved_read
     )
   );
 
+-- Prevent supplier-owned updates from forging the product mirror reference.
+create or replace function public.enforce_supplier_catalogue_review()
+returns trigger language plpgsql security definer set search_path = ''
+as $
+begin
+  if exists(select 1 from public.suppliers s where s.id=new.supplier_id and s.user_id=(select auth.uid()))
+     and not exists(select 1 from public.user_roles r where r.user_id=(select auth.uid()) and r.role='admin') then
+    new.status := 'pending';
+    new.admin_note := null;
+    new.reviewed_by := null;
+    new.reviewed_at := null;
+    if tg_op = 'INSERT' then
+      new.public_product_id := null;
+    else
+      new.public_product_id := old.public_product_id;
+    end if;
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$;
+revoke all on function public.enforce_supplier_catalogue_review() from public, anon, authenticated;
+
 create or replace function public.sync_approved_supplier_offer_to_product()
 returns trigger
 language plpgsql
@@ -37,7 +60,7 @@ begin
       update public.products
       set name = new.name,
           slug = v_slug,
-          sku = case when nullif(trim(coalesce(new.supplier_sku, '')), '') is null then null else 'SUP-' || substr(replace(new.supplier_id::text, '-', ''), 1, 8) || '-' || trim(new.supplier_sku) end,
+          sku = case when nullif(trim(coalesce(new.supplier_sku, '')), '') is null then null else 'SUP-' || substr(replace(new.supplier_id::text, '-', ''), 1, 8) || '-' || substr(replace(new.id::text, '-', ''), 1, 8) end,
           short_description = left(coalesce(new.description, ''), 240),
           description = new.description,
           price = new.wholesale_price,
