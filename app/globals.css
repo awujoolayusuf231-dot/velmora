@@ -504,3 +504,56 @@ a { color: inherit; text-decoration: none; }
   }
   .mobile-menu-section > a svg { width: 15px; height: 15px; color: #999; }
 }
+
+
+/* Keep the homepage category rail docked beneath its floating header. */
+.retail-category-nav {
+  position: sticky;
+  top: 94px;
+  z-index: 124;
+  margin-top: 10px;
+  box-shadow: 0 8px 22px rgba(20,20,20,.045);
+}
+.mobile-menu-overlay {
+  z-index: 300 !important;
+  align-items: stretch;
+  background: rgba(16,18,22,.56);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.mobile-menu {
+  position: relative;
+  z-index: 301;
+  height: 100dvh;
+  max-height: 100dvh;
+  box-shadow: 18px 0 55px rgba(0,0,0,.18);
+}
+@media (max-width: 700px) {
+  .retail-category-nav {
+    top: calc(119px + env(safe-area-inset-top));
+    z-index: 124;
+    margin: 9px 10px 0;
+    box-shadow: 0 7px 20px rgba(20,20,20,.055);
+  }
+  .mobile-menu-overlay {
+    justify-content: flex-start;
+    padding: 0;
+  }
+  .mobile-menu {
+    width: min(390px, 88vw);
+    max-width: 390px;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0 22px 22px 0;
+    padding-top: calc(18px + env(safe-area-inset-top));
+    padding-bottom: calc(28px + env(safe-area-inset-bottom));
+    animation: menuSlideIn .24s cubic-bezier(.2,.75,.25,1);
+  }
+}
+@keyframes menuSlideIn {
+  from { transform: translateX(-18px); opacity: .7; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mobile-menu { animation: none !important; }
+}
