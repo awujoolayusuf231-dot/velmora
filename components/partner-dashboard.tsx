@@ -16,7 +16,10 @@ export function PartnerDashboard({kind,profile}:{kind:"supplier"|"vendor";profil
  const [phone,setPhone]=useState(profile.phone||"");
  const [whatsapp,setWhatsapp]=useState(profile.whatsapp||"");
  const [address,setAddress]=useState(profile.address||"");
- const [about,setAbout]=useState(vendor?p.about||"":"");\n const [storeSlug,setStoreSlug]=useState(vendor?p.store_slug||"":"");\n const [storeDescription,setStoreDescription]=useState(vendor?p.store_description||p.about||"":"");\n const [storeNotice,setStoreNotice]=useState(vendor?p.store_notice||"":"");
+ const [about,setAbout]=useState(vendor?p.about||"":"");
+ const [storeSlug,setStoreSlug]=useState(vendor?p.store_slug||"":"");
+ const [storeDescription,setStoreDescription]=useState(vendor?p.store_description||p.about||"":"");
+ const [storeNotice,setStoreNotice]=useState(vendor?p.store_notice||"":"");
  const [busy,setBusy]=useState(false),[message,setMessage]=useState("");
  async function save(e:React.FormEvent){e.preventDefault();if(businessName.trim().length<2){setMessage("Enter a valid business name.");return;}setBusy(true);setMessage("");try{const sb=createClient();const{error}=vendor?await sb.rpc("update_my_vendor_profile",{p_business_name:businessName.trim(),p_contact_name:contact,p_phone:phone,p_whatsapp:whatsapp,p_address:address,p_about:about}):await sb.rpc("update_my_supplier_profile",{p_name:businessName.trim(),p_contact_name:contact,p_phone:phone,p_whatsapp:whatsapp,p_address:address});if(error)throw error;if(vendor){const{error:storeError}=await sb.rpc("update_my_vendor_storefront",{p_store_slug:storeSlug,p_store_description:storeDescription,p_store_notice:storeNotice});if(storeError)throw storeError;}setMessage("Your profile has been saved.");router.refresh();}catch(err){setMessage(err instanceof Error?err.message:"Unable to save your profile.");}finally{setBusy(false);}}
  const status=profile.account_status;
