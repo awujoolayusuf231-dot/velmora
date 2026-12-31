@@ -50,7 +50,17 @@ export function OrderManager({ initialOrders }: { initialOrders: Order[] }) {
       const { data, error } = await supabase.from("orders").update({ status, updated_at: new Date().toISOString() }).eq("id", id).select("id,status").single();
       if (error) throw error;
       setOrders((current) => current.map((order) => order.id === id ? { ...order, status: data.status } : order));
-      setMessage("Order status updated.");
+      if (status === "cancelled") {
+        const { data: restock, error: restockError } = await supabase.rpc("restock_velmora_cancelled_order", { p_order_id: id });
+        if (restockError) {
+          setMessage("Order cancelled, but stock restoration needs admin review: " + restockError.message);
+        } else {
+          const count = Number((restock as { movement_count?: number } | null)?.movement_count ?? 0);
+          setMessage(count > 0 ? `Order cancelled. Stock restored for ${count} item line(s).` : "Order cancelled. No eligible stock deduction was found to reverse.");
+        }
+      } else {
+        setMessage("Order status updated.");
+      }
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Could not update this order.");
     } finally { setBusyId(""); }
