@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { InfoPage } from "@/components/info-page";
 import { sitePages } from "@/lib/site-pages";
 import { CatalogueGrid } from "@/components/catalogue-grid";
@@ -53,9 +53,9 @@ export default async function InformationRoute({ params }: PageProps) {
 
     return (
       <main className="min-h-screen bg-[#fcfbfa] px-4 pb-20 text-[#171719] sm:px-8">
-        <header className={`mx-auto flex h-[76px] max-w-7xl items-center justify-between border-b border-neutral-200 ${slug === "shop-all" ? "shop-all-page-header" : ""}`}>
-          <Link href="/" className="text-3xl font-bold tracking-[-.08em]">velmora<span className="text-[#c9142d]">.</span></Link>
-          <Link href="/" className="inline-flex items-center gap-2 text-xs font-semibold text-neutral-600 hover:text-[#c9142d]"><ArrowLeft size={15}/> Back to home</Link>
+        <header className={`shop-all-page-header mx-auto flex max-w-7xl items-center justify-between`}>
+          <Link href="/" aria-label="Velmora home" className="text-3xl font-bold tracking-[-.08em]">velmora<span className="text-[#c9142d]">.</span></Link>
+          <span className="text-[10px] font-semibold uppercase tracking-[.16em] text-neutral-500">Shop all</span>
         </header>
         <div className="mx-auto max-w-7xl py-12 sm:py-16">
           <p className="text-[10px] font-bold uppercase tracking-[.22em] text-[#c9142d]">EXPLORE VELMORA</p>
