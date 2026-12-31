@@ -14,7 +14,7 @@ export default async function HomePage() {
     supabase
       .from("products")
       .select(
-        "id,name,slug,price,compare_at_price,product_type,stock_quantity,track_inventory,short_description,description,is_featured,created_at,categories(name),product_images(storage_path,alt_text,sort_order),product_variants(id,name,price,stock_quantity)",
+        "id,name,slug,price,compare_at_price,product_type,stock_quantity,track_inventory,short_description,description,is_featured,created_at,supplier_id,minimum_order_quantity,categories(name),product_images(storage_path,alt_text,sort_order),product_variants(id,name,price,stock_quantity)",
       )
       .eq("is_published", true)
       .order("created_at", { ascending: false }),
@@ -72,6 +72,8 @@ export default async function HomePage() {
       reviewCount: reviewSummary.get(product.id)?.count || 0,
       averageRating: reviewSummary.get(product.id)?.average || 0,
       is_featured: product.is_featured,
+      supplier_id: product.supplier_id,
+      minimum_order_quantity: Number(product.minimum_order_quantity || 1),
       variants: (product.product_variants || []).map((variant) => ({ id: variant.id, name: variant.name, price: variant.price == null ? null : Number(variant.price), stock_quantity: variant.stock_quantity })),
     };
   });
@@ -80,6 +82,7 @@ export default async function HomePage() {
     <Storefront
       initialProducts={products}
       categories={categoryResult.data || []}
+      supplierProducts={products.filter((product) => Boolean(product.supplier_id))}
     />
   );
 }
