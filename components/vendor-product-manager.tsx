@@ -32,7 +32,8 @@ export function VendorProductManager({ vendorId }: { vendorId: string }) {
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const name = String(form.get("name") || "").trim();
     const price = Number(form.get("price"));
     const stock = Number(form.get("stock"));
@@ -81,7 +82,7 @@ export function VendorProductManager({ vendorId }: { vendorId: string }) {
       const { error: imageError } = await supabase.from("product_images").insert(imageRows);
       if (imageError) throw imageError;
       setFiles([]);
-      event.currentTarget.reset();
+      formElement.reset();
       setNotice("Product submitted. It is saved as pending review and will not appear publicly until Velmora approves it.");
       await refresh();
     } catch (error) {
