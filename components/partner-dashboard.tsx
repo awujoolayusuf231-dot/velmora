@@ -7,8 +7,6 @@ import { createClient } from "@/lib/supabase/client";
 
 type SupplierProfile={id:string;name:string;contact_name:string|null;email:string|null;phone:string|null;whatsapp:string|null;address:string|null;account_status:string;is_active:boolean};
 type VendorProfile={id:string;business_name:string;contact_name:string|null;email:string|null;phone:string|null;whatsapp:string|null;address:string|null;about:string|null;account_status:string;is_active:boolean};
-type Props={kind:"supplier"|"vendor";profile:SupplierProfile|VendorProfile};
-
 export function PartnerDashboard({kind,profile}:{kind:"supplier"|"vendor";profile:SupplierProfile|VendorProfile}) {
  const router=useRouter();
  const vendor=kind==="vendor";
