@@ -23,7 +23,7 @@ create policy supplier_catalogue_public_approved_read
 -- Prevent supplier-owned updates from forging the product mirror reference.
 create or replace function public.enforce_supplier_catalogue_review()
 returns trigger language plpgsql security definer set search_path = ''
-as $
+as $stage14$
 begin
   if exists(select 1 from public.suppliers s where s.id=new.supplier_id and s.user_id=(select auth.uid()))
      and not exists(select 1 from public.user_roles r where r.user_id=(select auth.uid()) and r.role='admin') then
@@ -40,7 +40,7 @@ begin
   new.updated_at := now();
   return new;
 end;
-$;
+$stage14$;
 revoke all on function public.enforce_supplier_catalogue_review() from public, anon, authenticated;
 
 create or replace function public.sync_approved_supplier_offer_to_product()
