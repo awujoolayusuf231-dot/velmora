@@ -45,7 +45,8 @@ export default async function CustomerOrderDetailPage({ params }: { params: Prom
         {order.payment_status !== "paid" && order.status !== "cancelled" && <div className="mt-6"><PayOrderButton orderId={order.id}/></div>}
         {order.payment_status === "paid" && order.status === "dispatched" && <CustomerDeliveryConfirmation orderId={order.id}/>}
         {order.status === "delivered" && order.payment_status === "paid" && <section className="mt-7 border-t border-neutral-100 pt-6"><h2 className="font-semibold">Leave a product review</h2><p className="mt-1 text-xs leading-5 text-neutral-500">Reviews are available after successful delivery and payment. Your feedback is checked before it appears publicly.</p><div className="mt-3 space-y-3">{order.order_items.filter((item) => item.product_id).map((item) => <div key={item.id} className="rounded-xl border border-neutral-200 p-4"><p className="text-sm font-semibold">{item.product_name}</p><ProductReviewForm productId={item.product_id!} orderId={order.id} orderItemId={item.id} userId={user.id}/></div>)}</div></section>}
-        <Link href="/account/orders" className="mt-6 inline-flex text-sm font-semibold text-[#c9142d]">Back to all orders</Link>
+        {order.status === "delivered" && order.payment_status === "paid" && <Link href="/account/returns" className="mt-6 inline-flex rounded-lg border border-[#c9142d]/30 bg-[#fff7f7] px-4 py-3 text-sm font-semibold text-[#c9142d]">Need help with this order? Request a return or refund</Link>}
+        <Link href="/account/orders" className="mt-6 ml-3 inline-flex text-sm font-semibold text-[#c9142d]">Back to all orders</Link>
       </section>
     </div></main>
   );
