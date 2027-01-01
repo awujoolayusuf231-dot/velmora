@@ -20,6 +20,18 @@ with check (
   )
 );
 
+update public.product_reviews r
+set status = 'approved', updated_at = now()
+from public.orders o
+join public.order_items oi on oi.order_id = o.id
+where r.status = 'pending'
+  and o.id = r.order_id
+  and oi.id = r.order_item_id
+  and oi.product_id = r.product_id
+  and o.user_id = r.user_id
+  and o.status = 'delivered'
+  and o.payment_status = 'paid';
+
 drop policy if exists "Admins can moderate product reviews" on public.product_reviews;
 create unique index if not exists product_reviews_one_per_order_item_uidx
   on public.product_reviews(order_item_id);
