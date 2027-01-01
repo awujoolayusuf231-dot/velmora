@@ -5,7 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { ProductDetail } from "@/components/product-detail";
 import { BagWidget } from "@/components/bag-widget";
-import { ProductReviews } from "@/components/product-reviews";
+import { VerifiedProductReviews } from "@/components/verified-product-reviews";
 
 const BUCKET = "velmora-product-images";
 const FALLBACK = "https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?w=1000&q=85";
@@ -127,7 +127,7 @@ export default async function ProductPage({ params }: PageProps) {
         <div className="mb-5 flex items-center gap-2 overflow-hidden text-[11px] text-neutral-500 sm:mb-7 sm:text-xs"><Link href="/" className="hover:text-[#c9142d]">Home</Link><span>/</span><Link href="/#shop" className="hover:text-[#c9142d]">Shop</Link><span>/</span><span className="truncate text-neutral-900">{product.name}</span></div>
         <ProductDetail product={product} />
         <div className="mt-5 flex items-center gap-1 text-xs text-neutral-500"><span className="text-amber-500">★</span>{reviewRows?.length ? <><strong className="text-neutral-800">{averageRating.toFixed(1)} / 5</strong><span>· {reviewRows.length} {reviewRows.length===1 ? "review" : "reviews"}</span></> : <span>0 reviews</span>}</div>
-        <ProductReviews reviews={(reviewRows || []).map((review) => ({ ...review, rating: Number(review.rating) }))} />
+        <VerifiedProductReviews productId={product.id} reviews={(reviewRows || []).map((review) => ({ ...review, rating: Number(review.rating) }))} />
         {related.length > 0 && <section className="mt-14 border-t border-neutral-200 pt-10 sm:mt-20 sm:pt-12"><div className="mb-7 flex items-end justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#c9142d]">RELATED PRODUCTS</p><h2 className="mt-2 text-3xl font-semibold tracking-tight">You may also like</h2><p className="mt-2 max-w-lg text-sm leading-6 text-neutral-500">Explore more products from the Velmora collection.</p></div><Link href="/#shop" className="text-xs font-semibold text-[#c9142d]">Shop all</Link></div><div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-5">{related.map((item) => <Link href={`/products/${item.slug}`} key={item.id} className="group min-w-0 overflow-hidden rounded-xl border border-neutral-200 bg-white p-2 transition duration-200 hover:-translate-y-0.5 hover:shadow-lg sm:p-3"><div className="relative aspect-square overflow-hidden rounded-lg bg-neutral-100"><Image src={item.image} alt={item.name} fill sizes="(max-width: 640px) 50vw, 25vw" className="object-cover transition duration-500 group-hover:scale-105"/></div><h3 className="mt-3 text-sm font-semibold">{item.name}</h3><p className="mt-1 flex items-center gap-1 text-[11px] text-neutral-500"><span className="text-amber-500">★</span>{item.reviewCount ? <>{item.averageRating.toFixed(1)} · {item.reviewCount} {item.reviewCount===1 ? "review" : "reviews"}</> : "0 reviews"}</p><p className="mt-1 text-sm text-[#c9142d]">{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(item.price)}</p></Link>)}</div></section>}
       </div>
       <footer className="mt-16 bg-[#171719] px-5 py-9 pb-24 text-center text-xs text-neutral-400 sm:pb-9">© {new Date().getFullYear()} Velmora. Thoughtfully selected for everyday.</footer>
