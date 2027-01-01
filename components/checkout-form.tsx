@@ -7,7 +7,7 @@ import { ArrowLeft, LoaderCircle, ShieldCheck, Truck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 type Variant = { id: string; name: string; price: number | null; stock_quantity: number; is_active: boolean };
-type Product = { id: string; name: string; price: number; product_type: string; stock_quantity: number; track_inventory: boolean; product_variants: Variant[] };
+type Product = { id: string; name: string; price: number; product_type: string; stock_quantity: number; track_inventory: boolean; supplier_id: string | null; minimum_order_quantity: number; product_variants: Variant[] };
 type Line = { key: string; product: Product; variant?: Variant; quantity: number; price: number };
 const money = (value: number) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(value);
 
@@ -44,7 +44,7 @@ export function CheckoutForm({ email, initialName, initialPhone }: { email: stri
         if (!ids.length) { setProducts([]); return; }
         const { data, error: queryError } = await supabase
           .from("products")
-          .select("id,name,price,product_type,stock_quantity,track_inventory,product_variants(id,name,price,stock_quantity,is_active)")
+          .select("id,name,price,product_type,stock_quantity,track_inventory,supplier_id,minimum_order_quantity,product_variants(id,name,price,stock_quantity,is_active)")
           .in("id", ids)
           .eq("is_published", true);
         if (queryError) throw queryError;
@@ -73,13 +73,14 @@ export function CheckoutForm({ email, initialName, initialPhone }: { email: stri
   const invalidCount = Object.keys(cart).length - lines.length;
   const hasPhysical = lines.some((line) => line.product.product_type === "physical");
   const subtotal = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
-  const optionErrors = lines.filter((line) => (line.product.product_variants.length > 0 && !line.variant) || (line.product.track_inventory && ((line.variant?.stock_quantity ?? line.product.stock_quantity) < line.quantity)));
+  const optionErrors = lines.filter((line) => (line.product.product_variants.length > 0 && !line.variant) || (line.product.track_inventory && ((line.variant?.stock_quantity ?? line.product.stock_quantity) < line.quantity)) || (Boolean(line.product.supplier_id) && line.quantity < Math.max(1, line.product.minimum_order_quantity || 1)));
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
     if (!lines.length || invalidCount || optionErrors.length) {
-      setError("Some items in your bag are unavailable or need a valid option. Return to your bag and update it.");
+      const belowMinimum = lines.find((line) => line.product.supplier_id && line.quantity < line.product.minimum_order_quantity);
+      setError(belowMinimum ? `The minimum order for ${belowMinimum.product.name} is ${belowMinimum.product.minimum_order_quantity} units.` : "Some items in your bag are unavailable or need a valid option. Return to your bag and update it.");
       return;
     }
     if (!name.trim() || !phone.trim() || (hasPhysical && (!address.trim() || !city.trim() || !state.trim()))) {
@@ -157,7 +158,7 @@ export function CheckoutForm({ email, initialName, initialPhone }: { email: stri
             </form>
             <aside className="h-fit rounded-2xl border border-neutral-200 bg-white p-6 sm:p-7">
               <h2 className="text-lg font-semibold">Order summary</h2>
-              <div className="mt-5 space-y-4">{lines.map((line)=><div key={line.key} className="flex justify-between gap-3 text-sm"><div className="min-w-0"><p className="font-medium">{line.product.name}</p>{line.variant && <p className="mt-1 text-xs text-neutral-500">{line.variant.name}</p>}<p className="mt-1 text-xs text-neutral-500">Qty: {line.quantity}</p></div><strong className="shrink-0">{money(line.price*line.quantity)}</strong></div>)}</div>
+              <div className="mt-5 space-y-4">{lines.map((line)=><div key={line.key} className="flex justify-between gap-3 text-sm"><div className="min-w-0"><p className="font-medium">{line.product.name}</p>{line.variant && <p className="mt-1 text-xs text-neutral-500">{line.variant.name}</p>}<p className="mt-1 text-xs text-neutral-500">Qty: {line.quantity}{line.product.supplier_id?` · MOQ ${line.product.minimum_order_quantity}`:""}</p></div><strong className="shrink-0">{money(line.price*line.quantity)}</strong></div>)}</div>
               <div className="my-5 border-t border-neutral-200 pt-5"><div className="flex justify-between text-sm"><span className="text-neutral-500">Subtotal</span><strong>{money(subtotal)}</strong></div><div className="mt-3 flex justify-between text-sm"><span className="text-neutral-500">Delivery</span><strong>To be arranged</strong></div><div className="mt-4 flex justify-between border-t border-neutral-200 pt-4 text-base"><strong>Order total</strong><strong className="text-[#c9142d]">{money(subtotal)}</strong></div></div>
               <div className="flex gap-3 rounded-xl bg-[#fff4f3] p-4"><Truck className="mt-0.5 shrink-0 text-[#c9142d]" size={18}/><p className="text-xs leading-5 text-neutral-700"><strong className="text-[#c9142d]">Delivery fee is not included.</strong> Ibadan: free. Other Oyo State locations: ₦3,000–₦6,000 depending on weight. Inter-state: negotiated with the logistics partner. We will confirm the applicable fee with you before dispatch.</p></div>
               <p className="mt-4 flex items-center gap-2 text-[11px] text-neutral-500"><ShieldCheck size={15}/> Your order is linked to your signed-in account.</p>
