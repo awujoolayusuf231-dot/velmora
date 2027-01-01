@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useState } from "react";
 import { Check, ChevronLeft, ChevronRight, Minus, Plus, ShoppingBag, Truck, ShieldCheck } from "lucide-react";
+import { WishlistButton } from "@/components/wishlist-button";
 
 type ProductImage = { id: string; url: string; alt: string };
 type Variant = { id: string; name: string; sku: string | null; options: unknown; price: number | null; stockQuantity: number };
@@ -77,6 +78,7 @@ export function ProductDetail({ product }: { product: Product }) {
         <div className="mt-5 flex flex-wrap items-baseline gap-3"><strong className="text-2xl font-semibold text-[#c9142d]">{money(unitPrice)}</strong>{product.compareAtPrice && product.compareAtPrice > unitPrice && <><span className="text-sm text-neutral-400 line-through">{money(product.compareAtPrice)}</span><span className="bg-red-50 px-2 py-1 text-[10px] font-bold text-[#c9142d]">SAVE {Math.round((1 - unitPrice / product.compareAtPrice) * 100)}%</span></>}</div>
         {product.shortDescription && <p className="mt-5 text-sm leading-7 text-neutral-600">{product.shortDescription}</p>}
         <div className="my-6 h-px bg-neutral-100"/>
+        <WishlistButton productId={product.id}/>
         {product.trackInventory && (!requiresVariant || selectedVariant) && <p className={`mb-5 flex items-center gap-2 text-xs font-semibold ${unavailable ? "text-red-600" : activeStock <= 5 ? "text-amber-700" : "text-emerald-700"}`}><span className={`h-2 w-2 rounded-full ${unavailable ? "bg-red-500" : activeStock <= 5 ? "bg-amber-500" : "bg-emerald-500"}`}/>{unavailable ? "Currently out of stock" : activeStock <= 5 ? `Only ${activeStock} left in stock` : "In stock and ready to order"}</p>}
         {product.productType === "physical" && <section className="mb-5 rounded-xl border border-neutral-200 bg-[#faf8f7] p-4" aria-label="Delivery information">
           <div className="flex items-center gap-2 text-sm font-semibold text-neutral-900"><Truck size={17} className="text-[#c9142d]"/> Delivery information</div>
