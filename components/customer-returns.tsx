@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 type Order={id:string;order_number:string;created_at:string;order_items:{id:string;product_name:string;quantity:number}[]};
-type Request={id:string;order_id:string;request_type:string;reason:string;customer_note:string|null;status:string;created_at:string;order?:{order_number:string}|null};
+type Request={id:string;order_id:string;request_type:string;reason:string;customer_note:string|null;status:string;created_at:string;order?:{order_number?:string}|null};
 const label=(s:string)=>s.replaceAll("_"," ");
 export function CustomerReturns({orders,requests}:{orders:Order[];requests:Request[]}) {
  const [rows,setRows]=useState(requests),[orderId,setOrderId]=useState(orders[0]?.id||""),[itemId,setItemId]=useState(""),[type,setType]=useState("return"),[reason,setReason]=useState("damaged"),[note,setNote]=useState(""),[busy,setBusy]=useState(false),[message,setMessage]=useState("");
