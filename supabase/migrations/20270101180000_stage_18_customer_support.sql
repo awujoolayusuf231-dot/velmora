@@ -78,7 +78,7 @@ for insert to authenticated with check (
 );
 
 create or replace function public.touch_support_ticket_after_message()
-returns trigger language plpgsql set search_path = '' as $$
+returns trigger language plpgsql security definer set search_path = '' as $
 begin
   update public.support_tickets set last_message_at = new.created_at, updated_at = now()
   where id = new.ticket_id;
@@ -97,6 +97,7 @@ $$;
 drop trigger if exists support_message_touch_ticket on public.support_ticket_messages;
 create trigger support_message_touch_ticket after insert on public.support_ticket_messages
 for each row execute function public.touch_support_ticket_after_message();
+revoke execute on function public.touch_support_ticket_after_message() from public, anon, authenticated;
 
 create or replace function public.notify_support_ticket_status()
 returns trigger language plpgsql set search_path = '' as $$
