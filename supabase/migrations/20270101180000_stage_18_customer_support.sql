@@ -40,6 +40,7 @@ drop policy if exists "Customers can create own support tickets" on public.suppo
 create policy "Customers can create own support tickets" on public.support_tickets
 for insert to authenticated with check (
   user_id = (select auth.uid()) and status = 'open' and priority = 'normal'
+  and (order_id is null or exists (select 1 from public.orders o where o.id = order_id and o.user_id = (select auth.uid())))
 );
 
 drop policy if exists "Admins can update support tickets" on public.support_tickets;
