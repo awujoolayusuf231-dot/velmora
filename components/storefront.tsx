@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useEffect, useMemo, useState } from "react";
+import { WishlistButton } from "@/components/wishlist-button";
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronRight, Heart, Menu, Star,
   Minus, Plus, Search, ShieldCheck, ShoppingBag, Sparkles, Truck, X, Zap
@@ -85,7 +86,6 @@ export function Storefront({ initialProducts, categories, supplierProducts = [] 
   const [portalReady, setPortalReady] = useState(false);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [cartReady, setCartReady] = useState(false);
-  const [wishlist, setWishlist] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
 
   useEffect(() => { setPortalReady(true); }, []);
@@ -176,7 +176,7 @@ export function Storefront({ initialProducts, categories, supplierProducts = [] 
         <div className="header-actions">
           
           <Link className="header-account" href="/account">Account</Link><Link className="hidden text-xs font-semibold text-[#c9142d] lg:inline-flex" href="/signup?type=vendor">Sell on Velmora</Link><Link className="hidden text-xs font-semibold text-neutral-600 lg:inline-flex" href="/wholesale">Wholesale</Link>
-          <button className="icon-button wishlist-trigger" aria-label="Wishlist" onClick={() => setNotice("Wishlist is ready for your account setup")}><Heart size={21}/></button>
+          <Link className="icon-button wishlist-trigger" href="/account/wishlist" aria-label="Open wishlist" title="Wishlist"><Heart size={21}/></Link>
           <button className="bag-button" onClick={() => setCartOpen(true)} aria-label={`Shopping bag, ${cartCount} items`}>
             <ShoppingBag size={19}/><span className="bag-label">Bag</span><span className="bag-count">{cartCount}</span>
           </button>
@@ -203,7 +203,7 @@ export function Storefront({ initialProducts, categories, supplierProducts = [] 
               <Link href="/explore/shop-all" onClick={() => setMobileMenu(false)}>Shop all <ChevronRight/></Link><Link href="/wholesale" onClick={() => setMobileMenu(false)}>Wholesale marketplace <ChevronRight/></Link>
               <Link href="/explore/collections" onClick={() => setMobileMenu(false)}>Collections <ChevronRight/></Link>
               <Link href="/explore/digital-essentials" onClick={() => setMobileMenu(false)}>Digital essentials <ChevronRight/></Link>
-              <Link href="/explore/featured" onClick={() => setMobileMenu(false)}>Featured <ChevronRight/></Link><Link href="/signup?type=vendor" onClick={() => setMobileMenu(false)}>Become a vendor <ChevronRight/></Link><Link href="/signup?type=supplier" onClick={() => setMobileMenu(false)}>Become a supplier <ChevronRight/></Link>
+              <Link href="/explore/featured" onClick={() => setMobileMenu(false)}>Featured <ChevronRight/></Link><Link href="/account/wishlist" onClick={() => setMobileMenu(false)}>My wishlist <Heart size={16}/></Link><Link href="/signup?type=vendor" onClick={() => setMobileMenu(false)}>Become a vendor <ChevronRight/></Link><Link href="/signup?type=supplier" onClick={() => setMobileMenu(false)}>Become a supplier <ChevronRight/></Link>
               {collectionCategories.map((category) => category.slug ? <Link key={category.name} href={`/explore/collections/${category.slug}`} onClick={() => setMobileMenu(false)}>{category.name}<ChevronRight/></Link> : null)}
             </div>
             <div className="mobile-menu-section">
@@ -287,7 +287,7 @@ export function Storefront({ initialProducts, categories, supplierProducts = [] 
                 <div className="product-image-wrap">
                   <Link href={`/products/${product.slug}`} aria-label={`View ${product.name}`}><Image src={product.image} alt={product.name} fill sizes="(max-width: 700px) 50vw, (max-width: 1100px) 33vw, 25vw"/></Link>
                   {product.badge && <span className="product-badge">{product.badge}</span>}
-                  <button className={`product-heart ${wishlist.includes(product.id) ? "is-liked" : ""}`} aria-label={wishlist.includes(product.id) ? "Remove from wishlist" : "Add to wishlist"} onClick={() => setWishlist((list) => list.includes(product.id) ? list.filter((id) => id !== product.id) : [...list, product.id])}><Heart size={18} fill={wishlist.includes(product.id) ? "currentColor" : "none"}/></button>
+                  <div className="product-heart"><WishlistButton productId={product.id} compact/></div>
                   {product.variants.length ? <Link className="quick-add" href={"/products/" + product.slug}><Plus size={17}/> Choose options</Link> : <button className="quick-add" onClick={() => addToCart(product)}><Plus size={17}/> Quick add</button>}
                 </div>
                 <div className="product-info">
