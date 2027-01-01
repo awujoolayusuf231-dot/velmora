@@ -37,3 +37,14 @@ create unique index if not exists product_reviews_one_per_order_item_uidx
   on public.product_reviews(order_item_id);
 
 comment on table public.product_reviews is 'Reviews are immediately visible after RLS verifies the signed-in customer paid for and received the reviewed order item.';
+
+-- Publish any existing pending vendor listings for approved, active vendors.
+update public.products p
+set is_published = true, updated_at = now()
+from public.vendors v
+where p.vendor_id = v.id
+  and p.supplier_id is null
+  and p.supplier_catalogue_item_id is null
+  and p.is_published = false
+  and v.account_status = 'approved'
+  and v.is_active = true;
