@@ -48,7 +48,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       <header className="app-floating-header">
         <div className="mx-auto flex h-[68px] max-w-6xl items-center justify-between gap-4 px-4 sm:px-7">
           <Link href="/" className="text-[27px] font-black tracking-[-.08em]">velmora<span className="text-[#c9142d]">.</span></Link>
-          <nav className="hidden items-center gap-7 text-sm font-medium text-neutral-600 sm:flex"><Link href="/" className="hover:text-[#c9142d]">Shop</Link><Link href="/account" className="text-[#c9142d]">My account</Link><Link href="/account/orders" className="hover:text-[#c9142d]">Orders</Link></nav>
+          <nav className="hidden items-center gap-7 text-sm font-medium text-neutral-600 sm:flex"><Link href="/" className="hover:text-[#c9142d]">Shop</Link><Link href="/account" className="text-[#c9142d]">My account</Link><Link href="/account/orders" className="hover:text-[#c9142d]">Orders</Link><Link href="/account/wishlist" className="hover:text-[#c9142d]">Wishlist</Link></nav>
           <div className="flex items-center gap-3"><NotificationBell/><form action="/auth/signout" method="post"><button className="rounded-full border border-neutral-200 px-3.5 py-2 text-xs font-semibold text-neutral-700 hover:border-[#c9142d] hover:text-[#c9142d] sm:text-sm">Sign out</button></form></div>
         </div>
       </header>
@@ -72,6 +72,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           </section>
 
           <div className="space-y-6">
+            <Link href="/account/wishlist" className="flex items-center justify-between rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm transition hover:border-[#c9142d]"><span><span className="block text-sm font-semibold">Your wishlist</span><span className="mt-1 block text-xs text-neutral-500">View products you have saved.</span></span><ChevronRight size={18} className="text-[#c9142d]"/></Link>
             <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6">
               <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-full bg-neutral-100 text-neutral-700"><ShieldCheck size={19}/></span><div><h2 className="font-semibold">Stay in the loop</h2><p className="mt-0.5 text-xs text-neutral-500">Get important updates on this device.</p></div></div>
               <div className="mt-4"><PushNotificationSettings/></div>
