@@ -73,6 +73,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
 
           <div className="space-y-6">
             <Link href="/account/wishlist" className="flex items-center justify-between rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm transition hover:border-[#c9142d]"><span><span className="block text-sm font-semibold">Your wishlist</span><span className="mt-1 block text-xs text-neutral-500">View products you have saved.</span></span><ChevronRight size={18} className="text-[#c9142d]"/></Link>
+            <Link href="/account/returns" className="flex items-center justify-between rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm transition hover:border-[#c9142d]"><span><span className="block text-sm font-semibold">Returns & refunds</span><span className="mt-1 block text-xs text-neutral-500">Request help with a delivered order and track updates.</span></span><ChevronRight size={18} className="text-[#c9142d]"/></Link>
             <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm sm:p-6">
               <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-full bg-neutral-100 text-neutral-700"><ShieldCheck size={19}/></span><div><h2 className="font-semibold">Stay in the loop</h2><p className="mt-0.5 text-xs text-neutral-500">Get important updates on this device.</p></div></div>
               <div className="mt-4"><PushNotificationSettings/></div>
