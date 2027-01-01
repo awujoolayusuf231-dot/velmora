@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Heart } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
-export function WishlistButton({ productId }: { productId: string }) {
+export function WishlistButton({ productId, compact = false }: { productId: string; compact?: boolean }) {
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(true);
   const [message, setMessage] = useState("");
@@ -38,11 +38,13 @@ export function WishlistButton({ productId }: { productId: string }) {
 
   return <div className="flex flex-wrap items-center gap-3">
     <button type="button" onClick={toggle} disabled={busy} aria-pressed={saved}
-      className="inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-neutral-200 px-4 text-sm font-semibold text-neutral-700 transition hover:border-[#c9142d] hover:text-[#c9142d] disabled:opacity-50">
+      aria-label={saved ? "Remove from wishlist" : "Add to wishlist"}
+      title={saved ? "Remove from wishlist" : "Add to wishlist"}
+      className={compact ? `inline-flex h-10 w-10 items-center justify-center rounded-full border border-neutral-200 bg-white/95 text-neutral-700 shadow-sm transition hover:border-[#c9142d] hover:text-[#c9142d] disabled:opacity-50 ${saved ? "text-[#c9142d]" : ""}` : "inline-flex h-12 items-center justify-center gap-2 rounded-lg border border-neutral-200 px-4 text-sm font-semibold text-neutral-700 transition hover:border-[#c9142d] hover:text-[#c9142d] disabled:opacity-50"}>
       <Heart size={17} fill={saved ? "currentColor" : "none"} className={saved ? "text-[#c9142d]" : ""}/>
-      {saved ? "Saved" : "Save to wishlist"}
+      {!compact && (saved ? "Saved" : "Save to wishlist")}
     </button>
-    {message && <span role="status" className="text-xs text-neutral-500">{message}</span>}
-    {saved && <Link href="/account/wishlist" className="text-xs font-semibold text-[#c9142d]">View wishlist</Link>}
+    {!compact && message && <span role="status" className="text-xs text-neutral-500">{message}</span>}
+    {!compact && saved && <Link href="/account/wishlist" className="text-xs font-semibold text-[#c9142d]">View wishlist</Link>}
   </div>;
 }
