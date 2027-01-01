@@ -64,7 +64,7 @@ export function VendorProductManager({ vendorId }: { vendorId: string }) {
         currency: "NGN",
         stock_quantity: stock,
         track_inventory: true,
-        is_published: false,
+        is_published: true,
         is_featured: false,
         specifications: [],
       }).select("id").single();
@@ -83,7 +83,7 @@ export function VendorProductManager({ vendorId }: { vendorId: string }) {
       if (imageError) throw imageError;
       setFiles([]);
       formElement.reset();
-      setNotice("Product submitted. It is saved as pending review and will not appear publicly until Velmora approves it.");
+      setNotice("Product published successfully and is now available to shoppers.");
       await refresh();
     } catch (error) {
       if (uploaded.length) await supabase.storage.from(BUCKET).remove(uploaded);
@@ -93,7 +93,7 @@ export function VendorProductManager({ vendorId }: { vendorId: string }) {
   }
 
   return <section className="mt-6 rounded-2xl border border-neutral-200 bg-white p-5 sm:p-7">
-    <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#c9142d]">YOUR CATALOGUE</p><h2 className="mt-2 text-xl font-semibold">Products</h2><p className="mt-1 text-sm text-neutral-500">Submit products for review. Velmora approval is required before they become visible to shoppers.</p></div>
+    <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#c9142d]">YOUR CATALOGUE</p><h2 className="mt-2 text-xl font-semibold">Products</h2><p className="mt-1 text-sm text-neutral-500">Add and manage your products. New products are published immediately after successful upload.</p></div>
     {notice && <p role="status" className="mt-4 rounded-lg bg-neutral-50 p-3 text-sm text-neutral-700">{notice}</p>}
     <form onSubmit={submit} className="mt-5 grid gap-4 sm:grid-cols-2">
       <label className="text-xs font-semibold sm:col-span-2">Product name<input name="name" required minLength={3} maxLength={160} className="mt-2 h-11 w-full rounded-lg border border-neutral-300 px-3 text-sm font-normal" placeholder="Enter product name"/></label>
@@ -107,7 +107,7 @@ export function VendorProductManager({ vendorId }: { vendorId: string }) {
       <div className="sm:col-span-2 flex justify-end"><button disabled={saving} className="rounded-lg bg-[#c9142d] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">{saving?"Submitting...":"Submit product for review"}</button></div>
     </form>
     <div className="mt-8 border-t border-neutral-100 pt-6"><h3 className="font-semibold">Your submitted products</h3>
-      {loading?<p className="mt-3 text-sm text-neutral-500">Loading products…</p>:items.length===0?<p className="mt-3 rounded-lg bg-neutral-50 p-4 text-sm text-neutral-500">You have not submitted any products yet.</p>:<div className="mt-3 divide-y divide-neutral-100">{items.map(item=><div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-sm font-semibold">{item.name}</p><p className="mt-1 text-xs text-neutral-500">₦{Number(item.price).toLocaleString("en-NG")} · {item.stock_quantity} in stock · {item.product_images?.length||0} photos</p></div><span className={item.is_published?"rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700":"rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800"}>{item.is_published?"Approved & published":"Pending admin review"}</span></div>)}</div>}
+      {loading?<p className="mt-3 text-sm text-neutral-500">Loading products…</p>:items.length===0?<p className="mt-3 rounded-lg bg-neutral-50 p-4 text-sm text-neutral-500">You have not submitted any products yet.</p>:<div className="mt-3 divide-y divide-neutral-100">{items.map(item=><div key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-sm font-semibold">{item.name}</p><p className="mt-1 text-xs text-neutral-500">₦{Number(item.price).toLocaleString("en-NG")} · {item.stock_quantity} in stock · {item.product_images?.length||0} photos</p></div><span className={item.is_published?"rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700":"rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800"}>{item.is_published?"Published":"Not published"}</span></div>)}</div>}
     </div>
   </section>;
 }
