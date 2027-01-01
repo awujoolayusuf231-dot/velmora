@@ -12,6 +12,7 @@ const items = [
 
 export function MobileDock() {
   const pathname = usePathname() || "/";
+  if (pathname.startsWith("/vendor") || pathname.startsWith("/supplier")) return null;
   return <nav className="mobile-dock" aria-label="Primary mobile navigation">
     {items.map(({ href, label, icon: Icon, matches }) => {
       const active = matches(pathname);
