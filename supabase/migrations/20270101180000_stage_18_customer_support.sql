@@ -83,8 +83,9 @@ begin
   update public.support_tickets set last_message_at = new.created_at, updated_at = now()
   where id = new.ticket_id;
   if new.sender_role = 'customer' then
-    insert into public.notifications (audience,event_type,title,body,href,metadata)
-    values ('admin','support_message_received','New support message','A customer replied to a support ticket.','/admin/support',jsonb_build_object('ticket_id',new.ticket_id));
+    insert into public.notifications (user_id,audience,event_type,title,body,href,metadata)
+    select ur.user_id,'admin','support_message_received','New support message','A customer replied to a support ticket.','/admin/support',jsonb_build_object('ticket_id',new.ticket_id)
+    from public.user_roles ur where ur.role = 'admin';
   else
     insert into public.notifications (user_id,audience,event_type,title,body,href,metadata)
     select t.user_id,'customer','support_reply_received','Velmora replied to your support request.','/account/support',jsonb_build_object('ticket_id',new.ticket_id)
@@ -100,7 +101,7 @@ for each row execute function public.touch_support_ticket_after_message();
 revoke execute on function public.touch_support_ticket_after_message() from public, anon, authenticated;
 
 create or replace function public.notify_support_ticket_status()
-returns trigger language plpgsql set search_path = '' as $$
+returns trigger language plpgsql security definer set search_path = '' as $
 begin
   if new.status is distinct from old.status then
     insert into public.notifications (user_id,audience,event_type,title,body,href,metadata)
@@ -115,6 +116,7 @@ $$;
 drop trigger if exists support_ticket_status_notification on public.support_tickets;
 create trigger support_ticket_status_notification after update of status on public.support_tickets
 for each row execute function public.notify_support_ticket_status();
+revoke execute on function public.notify_support_ticket_status() from public, anon, authenticated;
 
 grant select, insert, update on public.support_tickets to authenticated;
 grant select, insert on public.support_ticket_messages to authenticated;
