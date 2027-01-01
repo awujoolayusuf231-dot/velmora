@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronRight, Heart, Menu, Star,
@@ -81,10 +82,13 @@ export function Storefront({ initialProducts, categories, supplierProducts = [] 
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
+  const [portalReady, setPortalReady] = useState(false);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [cartReady, setCartReady] = useState(false);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [notice, setNotice] = useState("");
+
+  useEffect(() => { setPortalReady(true); }, []);
 
   useEffect(() => {
     const timer = window.setInterval(() => setSlide((current) => (current + 1) % heroSlides.length), 6200);
@@ -362,8 +366,8 @@ export function Storefront({ initialProducts, categories, supplierProducts = [] 
         <div className="footer-bottom"><span>© {new Date().getFullYear()} Velmora. All rights reserved.</span><span>Thoughtfully selected. Made for everyday.</span></div>
       </footer>
 
-      {cartOpen && (
-        <div className="drawer-overlay" onClick={() => setCartOpen(false)}>
+      {cartOpen && portalReady && createPortal((
+        <div className="drawer-overlay" style={{ zIndex: 10000 }} onClick={() => setCartOpen(false)}>
           <aside className="cart-drawer" onClick={(event) => event.stopPropagation()} aria-label="Shopping bag">
             <div className="drawer-heading"><div><span className="section-kicker">YOUR SELECTION</span><h2>Your bag <span>({cartCount})</span></h2></div><button className="icon-button" onClick={() => setCartOpen(false)} aria-label="Close bag"><X/></button></div>
             {cartItems.length ? (
@@ -381,7 +385,7 @@ export function Storefront({ initialProducts, categories, supplierProducts = [] 
             ) : <div className="empty-state cart-empty"><ShoppingBag size={30}/><h3>Your bag is waiting</h3><p>Discover something useful for your everyday.</p><button className="primary-button" onClick={() => setCartOpen(false)}>Continue shopping</button></div>}
           </aside>
         </div>
-      )}
+      ), document.body)}
 
       {notice && <div className="toast"><Check size={17}/>{notice}</div>}
     </main>
