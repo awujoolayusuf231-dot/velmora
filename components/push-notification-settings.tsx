@@ -46,16 +46,28 @@ export function PushNotificationSettings() {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [enabled, setEnabled] = useState(false);
+  const [checking, setChecking] = useState(true);
 
   useEffect(() => {
     let active = true;
     async function syncEnabledState() {
-      if (!("Notification" in window) || Notification.permission !== "granted") return;
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user || !active) return;
-      const { data } = await supabase.from("notification_devices").select("id").eq("user_id", user.id).eq("platform", "web").eq("enabled", true).limit(1).maybeSingle();
-      if (active && data) setEnabled(true);
+      try {
+        if (!("Notification" in window) || Notification.permission !== "granted") {
+          if (active) setEnabled(false);
+          return;
+        }
+        const supabase = createClient();
+        const { data: { user }, error: authError } = await supabase.auth.getUser();
+        if (authError) throw authError;
+        if (!user || !active) return;
+        const { data, error } = await supabase.from("notification_devices").select("id").eq("user_id", user.id).eq("platform", "web").eq("enabled", true).limit(1).maybeSingle();
+        if (error) throw error;
+        if (active) setEnabled(Boolean(data));
+      } catch (error) {
+        if (active) setMessage(error instanceof Error ? "Could not verify notification status: " + error.message : "Could not verify notification status.");
+      } finally {
+        if (active) setChecking(false);
+      }
     }
     void syncEnabledState();
     return () => { active = false; };
@@ -87,7 +99,7 @@ export function PushNotificationSettings() {
       if (!window.firebase.apps.length) window.firebase.initializeApp(browserConfig.config);
       const messaging = window.firebase.messaging();
       if (messaging.isSupported && !(await messaging.isSupported())) throw new Error("Firebase messaging is not supported in this browser.");
-      const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
+      const registration = await navigator.serviceWorker.register("/api/firebase-messaging-sw", { scope: "/" });
       await navigator.serviceWorker.ready;
       // Foreground FCM messages do not display automatically. Ask the service
       // worker to show a system notification while the Velmora tab is open.
@@ -110,14 +122,20 @@ export function PushNotificationSettings() {
         serviceWorkerRegistration: registration,
       });
       if (!token) throw new Error("Firebase did not return a device token. Please try again.");
-      const { error } = await supabase.from("notification_devices").upsert({
+      const { data: savedDevice, error } = await supabase.from("notification_devices").upsert({
         user_id: user.id,
         token,
         platform: "web",
         enabled: true,
         last_seen_at: new Date().toISOString(),
-      }, { onConflict: "token" });
-      if (error) throw new Error("Your device could not be registered. Please try again.");
+      }, { onConflict: "token" }).select("id").single();
+      if (error) {
+        if (error.code === "42501" || error.code === "23505") {
+          throw new Error("This browser notification token may already be linked to another Velmora account. Sign out of the other account, sign in here, and try again.");
+        }
+        throw new Error("Device registration failed: " + error.message);
+      }
+      if (!savedDevice?.id) throw new Error("Velmora could not confirm this device registration. Please try again.");
       setEnabled(true);
       setMessage("Push notifications are enabled on this device.");
     } catch (error) {
@@ -131,12 +149,12 @@ export function PushNotificationSettings() {
     <div className="mt-4 rounded-xl border border-neutral-200 bg-neutral-50 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2"><BellRing size={17} className="text-[#c9142d]"/><div><p className="text-sm font-semibold">Browser push notifications</p><p className="text-xs text-neutral-500">Get order updates on this device.</p></div></div>
-        <button type="button" onClick={enablePush} disabled={busy || enabled} className="inline-flex items-center gap-2 rounded-lg bg-[#c9142d] px-4 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60">
+        <button type="button" onClick={enablePush} disabled={busy || checking || enabled} className="inline-flex items-center gap-2 rounded-lg bg-[#c9142d] px-4 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60">
           {busy ? <LoaderCircle size={14} className="animate-spin"/> : null}
-          {enabled ? "Enabled" : busy ? "Enabling…" : "Enable notifications"}
+          {checking ? "Checking…" : enabled ? "Active on this device" : busy ? "Enabling…" : "Enable notifications"}
         </button>
       </div>
-      {message && <p role="status" className="mt-3 text-xs text-neutral-600">{message}</p>}
+      {enabled && <p role="status" className="mt-3 text-xs font-medium text-emerald-700">Notifications are active on this device. This status is checked against your saved Velmora device registration.</p>}{message && <p role="status" className="mt-3 text-xs text-neutral-600">{message}</p>}
     </div>
   );
 }
