@@ -169,3 +169,23 @@ grant execute on function public.update_my_vendor_fulfilment(uuid,text,text,text
 
 comment on table public.vendor_order_fulfilments is
 'Vendor-scoped order snapshots. Each vendor can read and advance fulfilment only for its own paid order items; customers can read rows for their own orders.';
+
+
+create or replace function public.notify_vendor_of_paid_order()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+begin
+  insert into public.notifications(user_id,audience,event_type,title,body,href,metadata)
+  select v.user_id,'vendor','vendor_order_created','New paid customer order',
+    'Order '||new.order_number||' includes products from your store.',
+    '/vendor/orders',
+    jsonb_build_object('order_id',new.order_id,'vendor_fulfilment_id',new.id)
+  from public.vendors v where v.id=new.vendor_id and v.user_id is not null;
+  return new;
+end;
+$$;
+
+drop trigger if exists vendor_paid_order_notification on public.vendor_order_fulfilments;
+create trigger vendor_paid_order_notification
+after insert on public.vendor_order_fulfilments
+for each row execute function public.notify_vendor_of_paid_order();
