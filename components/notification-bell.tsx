@@ -115,3 +115,51 @@ export function NotificationBell({ audience = "customer" }: { audience?: "custom
     </div>
   );
 }
+
+export function NotificationBadge() {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    let channel: ReturnType<ReturnType<typeof createClient>["channel"]> | undefined;
+    const supabase = createClient();
+
+    async function refresh(userId?: string) {
+      const id = userId ?? (await supabase.auth.getUser()).data.user?.id;
+      if (!id) { if (active) setCount(0); return; }
+      const { count: unreadCount, error } = await supabase
+        .from("notifications")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", id)
+        .eq("audience", "customer")
+        .is("read_at", null);
+      if (active && !error) setCount(unreadCount ?? 0);
+    }
+
+    async function start() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!active || !user) return;
+      await refresh(user.id);
+      if (!active) return;
+      channel = supabase
+        .channel("velmora-order-badge-" + user.id)
+        .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: "user_id=eq." + user.id }, () => { void refresh(user.id); })
+        .subscribe();
+    }
+    void start();
+    const onVisible = () => { if (document.visibilityState === "visible") void refresh(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    const poll = window.setInterval(onVisible, 20000);
+    return () => {
+      active = false;
+      window.clearInterval(poll);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, []);
+
+  if (!count) return null;
+  return <span aria-label={count + " unread notifications"} className="absolute -right-2 -top-2 grid h-[17px] min-w-[17px] place-items-center rounded-full border-2 border-white bg-[#c9142d] px-1 text-[9px] font-bold leading-none text-white">{count > 9 ? "9+" : count}</span>;
+}
