@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ProductDetail } from "@/components/product-detail";
 import { BagWidget } from "@/components/bag-widget";
 import { VerifiedProductReviews } from "@/components/verified-product-reviews";
+import { absoluteUrl } from "@/lib/seo";
 
 const BUCKET = "velmora-product-images";
 const FALLBACK = "https://images.unsplash.com/photo-1490312278390-ab64016e0aa9?w=1000&q=85";
@@ -63,12 +64,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: product.seoTitle || product.name,
     description,
-    alternates: { canonical: `/products/${product.slug}` },
+    alternates: { canonical: absoluteUrl(`/products/${product.slug}`) },
     openGraph: {
       title: product.seoTitle || product.name,
       description,
       images: product.images[0] ? [{ url: product.images[0].url, alt: product.images[0].alt }] : [],
       type: "website",
+      url: absoluteUrl(`/products/${product.slug}`),
     },
   };
 }
@@ -115,8 +117,39 @@ export default async function ProductPage({ params }: PageProps) {
     };
   });
 
+  const productJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: product.shortDescription || product.description,
+    sku: product.sku || undefined,
+    image: product.images.map((image) => image.url),
+    url: absoluteUrl(`/products/${product.slug}`),
+    category: product.category,
+    seller: { "@type": "Organization", name: "Velmora", url: absoluteUrl("/") },
+    offers: {
+      "@type": "Offer",
+      url: absoluteUrl(`/products/${product.slug}`),
+      priceCurrency: product.currency || "NGN",
+      price: product.price,
+      availability: product.trackInventory && product.stockQuantity <= 0
+        ? "https://schema.org/OutOfStock"
+        : "https://schema.org/InStock",
+    },
+    ...(reviewRows?.length ? {
+      aggregateRating: {
+        "@type": "AggregateRating",
+        ratingValue: Number(averageRating.toFixed(2)),
+        reviewCount: reviewRows.length,
+        bestRating: 5,
+        worstRating: 1,
+      },
+    } : {}),
+  };
+
   return (
     <main className="min-h-screen bg-[#fcfbfa] text-[#171719]">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd).replace(/</g, "\\u003c") }} />
       <div className="bg-[#c9142d] px-4 py-2 text-center text-[10px] tracking-wide text-white sm:text-xs">Shopping across Nigeria · Delivery fee is communicated separately before dispatch</div>
       <header className="sticky top-0 z-50 flex min-h-[68px] items-center justify-between gap-3 border-b border-neutral-200 bg-white/95 px-4 py-3 shadow-sm backdrop-blur sm:h-[76px] sm:px-8 lg:px-10">
         <Link href="/" className="shrink-0 text-[26px] font-bold tracking-[-.08em] text-[#171719] sm:text-3xl">velmora<span className="text-[#c9142d]">.</span></Link>
