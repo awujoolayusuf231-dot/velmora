@@ -120,6 +120,7 @@ export function PushNotificationSettings() {
       if (error) throw new Error("Device registration failed: " + error.message);
       if (!savedDeviceId) throw new Error("Velmora could not confirm this device registration. Please try again.");
       setEnabled(true);
+      window.dispatchEvent(new Event("velmora-notification-device-registered"));
       await registration.showNotification("Velmora notifications are active", {
         body: "This is a test alert. You can now receive Velmora updates on this device.",
         icon: "/icon-192.png", badge: "/icon-192.png",
