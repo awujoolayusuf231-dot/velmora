@@ -50,6 +50,7 @@ export function PushNotificationSettings() {
 
   useEffect(() => {
     let active = true;
+    let unsubscribe: (() => void) | undefined;
     async function syncEnabledState() {
       try {
         if (!("Notification" in window) || Notification.permission !== "granted") {
@@ -63,6 +64,25 @@ export function PushNotificationSettings() {
         const { data, error } = await supabase.from("notification_devices").select("id").eq("user_id", user.id).eq("platform", "web").eq("enabled", true).limit(1).maybeSingle();
         if (error) throw error;
         if (active) setEnabled(Boolean(data));
+        if (data && active) {
+          const configResponse = await fetch("/api/firebase-config", { cache: "no-store" });
+          if (!configResponse.ok) throw new Error("Could not restore notification listener.");
+          const browserConfig = await configResponse.json() as FirebaseBrowserConfig;
+          await loadScript("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
+          await loadScript("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
+          if (!window.firebase) throw new Error("Firebase SDK did not initialize.");
+          if (!window.firebase.apps.length) window.firebase.initializeApp(browserConfig.config);
+          const messaging = window.firebase.messaging();
+          unsubscribe = messaging.onMessage(async payload => {
+            if (Notification.permission !== "granted") return;
+            const title = payload.notification?.title || payload.data?.title || "Velmora update";
+            const body = payload.notification?.body || payload.data?.body || "You have a new update.";
+            const href = payload.data?.href || "/account";
+            const registration = await navigator.serviceWorker.getRegistration("/firebase-cloud-messaging-push-scope/");
+            if (!registration) return;
+            await registration.showNotification(title, { body, icon: payload.notification?.icon || "/icon-192.png", data: { href: href.startsWith("/") ? href : "/account" }, tag: payload.data?.notification_id || undefined });
+          });
+        }
       } catch (error) {
         if (active) setMessage(error instanceof Error ? "Could not verify notification status: " + error.message : "Could not verify notification status.");
       } finally {
@@ -70,7 +90,7 @@ export function PushNotificationSettings() {
       }
     }
     void syncEnabledState();
-    return () => { active = false; };
+    return () => { active = false; unsubscribe?.(); };
   }, []);
 
   async function enablePush() {
@@ -135,11 +155,29 @@ export function PushNotificationSettings() {
       if (error) throw new Error("Device registration failed: " + error.message);
       if (!savedDeviceId) throw new Error("Velmora could not confirm this device registration. Please try again.");
       setEnabled(true);
-      setMessage("Push notifications are enabled on this device.");
+      await registration.showNotification("Velmora notifications are active", {
+        body: "This is a test alert. You can now receive Velmora updates on this device.",
+        icon: "/icon-192.png", badge: "/icon-192.png",
+        tag: "velmora-notification-activation-test", data: { href: "/account" },
+      });
+      setMessage("Notifications are enabled. A test notification has been displayed on this device.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to enable push notifications.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function showTestNotification() {
+    setMessage("");
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase.functions.invoke("velmora-test-notification", { body: {} });
+      if (error) throw error;
+      if (!data?.ok) throw new Error(data?.error || "The push test could not be queued.");
+      setMessage("A real test push has been sent to Velmora's notification service. Check your device in a few seconds.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to send the test push.");
     }
   }
 
@@ -152,7 +190,7 @@ export function PushNotificationSettings() {
           {checking ? "Checking…" : enabled ? "Active on this device" : busy ? "Enabling…" : "Enable notifications"}
         </button>
       </div>
-      {enabled && <p role="status" className="mt-3 text-xs font-medium text-emerald-700">Notifications are active on this device. This status is checked against your saved Velmora device registration.</p>}{message && <p role="status" className="mt-3 text-xs text-neutral-600">{message}</p>}
+      {enabled && <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p role="status" className="text-xs font-medium text-emerald-700">Active on this device · Registration saved</p><button type="button" onClick={showTestNotification} className="rounded-lg border border-[#c9142d]/25 bg-white px-3 py-2 text-xs font-semibold text-[#c9142d] hover:bg-red-50">Send test push</button></div>}{message && <p role="status" className="mt-3 text-xs text-neutral-600">{message}</p>}
     </div>
   );
 }
