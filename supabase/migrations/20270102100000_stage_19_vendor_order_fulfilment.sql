@@ -189,3 +189,24 @@ drop trigger if exists vendor_paid_order_notification on public.vendor_order_ful
 create trigger vendor_paid_order_notification
 after insert on public.vendor_order_fulfilments
 for each row execute function public.notify_vendor_of_paid_order();
+
+
+-- Vendor is a supported notification audience for the vendor workspace.
+alter table public.notifications drop constraint if exists notifications_audience_check;
+alter table public.notifications add constraint notifications_audience_check
+check (audience = any (array['customer'::text,'admin'::text,'vendor'::text]));
+
+-- Also handle orders whose payment was already marked paid before their line items were inserted.
+create or replace function public.retry_vendor_fulfilment_after_order_item()
+returns trigger language plpgsql security definer set search_path=''
+as $$
+declare
+  v_order public.orders%rowtype;
+begin
+  select * into v_order from public.orders where id=new.order_id;
+  if found and v_order.payment_status='paid' then
+    perform public.create_vendor_fulfilments_for_paid_order() from (select v_order.*) as paid_order;
+  end if;
+  return new;
+end;
+$$;
