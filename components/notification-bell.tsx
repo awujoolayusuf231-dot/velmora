@@ -161,5 +161,5 @@ export function NotificationBadge() {
   }, []);
 
   if (!count) return null;
-  return <span aria-label={count + " unread notifications"} className="absolute -right-2 -top-2 grid h-[17px] min-w-[17px] place-items-center rounded-full border-2 border-white bg-[#c9142d] px-1 text-[9px] font-bold leading-none text-white">{count > 9 ? "9+" : count}</span>;
+  return <span aria-label={count + " unread notifications"} className="absolute -right-[9px] -top-[9px] z-10 grid h-6 min-w-6 place-items-center rounded-full border-[2.5px] border-white bg-[#c9142d] px-1 text-[11px] font-extrabold leading-none text-white shadow-[0_1px_4px_rgba(0,0,0,.28)]">{count > 9 ? "9+" : count}</span>;
 }
