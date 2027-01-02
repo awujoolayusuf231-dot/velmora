@@ -24,6 +24,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: absoluteUrl("/"), lastModified: now, changeFrequency: "daily", priority: 1 },
     { url: absoluteUrl("/wholesale"), lastModified: now, changeFrequency: "daily", priority: 0.7 },
+    { url: absoluteUrl("/explore/collections"), lastModified: now, changeFrequency: "weekly", priority: 0.8 },
     ...(categoriesResult.data || []).map((category) => ({
       url: absoluteUrl(`/explore/collections/${category.slug}`),
       lastModified: category.updated_at ? new Date(category.updated_at) : now,
