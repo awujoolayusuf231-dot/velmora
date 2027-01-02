@@ -169,27 +169,19 @@ async function handleInitialize(userId: string, body: Record<string, unknown>, o
   });
   if (beginError || !attempt) return { error: beginError?.message ?? "Unable to start payment for this order.", status: 400 };
 
-  // Reuse an existing pending Paystack checkout for this order. Never
-  // create a second chargeable session just because the customer refreshed,
-  // retried, or returned after a network interruption.
+  // A pending attempt is a payment lock, not a reusable checkout link.
+  // Re-opening Paystack while the first attempt is unresolved can debit a
+  // customer twice. Return its reference so the client can verify status only.
   if (attempt.reused_existing === true) {
-    const existingUrl = typeof attempt.authorization_url === "string" && attempt.authorization_url
-      ? attempt.authorization_url
-      : typeof attempt.access_code === "string" && attempt.access_code
-        ? `https://checkout.paystack.com/${encodeURIComponent(attempt.access_code)}`
-        : "";
-    if (!existingUrl) {
-      return { error: "A payment attempt is already active for this order. Please open Order Management and retry verification before starting another payment.", status: 409 };
-    }
     return {
       data: {
-        authorization_url: existingUrl,
+        payment_pending: true,
         reference: attempt.reference,
         order_id: attempt.order_id,
         order_number: attempt.order_number,
-        reused_existing: true,
+        message: "A payment attempt is already in progress. Verify its status before trying another payment.",
       },
-      status: 200,
+      status: 202,
     };
   }
 
@@ -225,11 +217,26 @@ async function handleInitialize(userId: string, body: Record<string, unknown>, o
   });
   const result = await response.json().catch(() => null);
   if (!response.ok || !result?.status || !result?.data?.authorization_url) {
+    // Do not release the payment lock on an ambiguous gateway response.
+    // Paystack may have created a transaction even if our request timed out
+    // or its response was lost. The customer must verify this reference first.
     await admin.from("payments").update({
-      status: "failed",
-      provider_payload: { initialization_failed: true, http_status: response.status },
+      provider_payload: {
+        initialization_response_uncertain: true,
+        http_status: response.status,
+        gateway_message: typeof result?.message === "string" ? result.message.slice(0, 180) : null,
+      },
     }).eq("id", attempt.payment_id);
-    return { error: "Paystack could not start the payment. Please try again.", status: 502 };
+    return {
+      data: {
+        payment_pending: true,
+        reference,
+        order_id: attempt.order_id,
+        order_number: attempt.order_number,
+        message: "We could not confirm whether Paystack started this payment. Do not pay again. Check the payment status first.",
+      },
+      status: 202,
+    };
   }
 
   await admin.from("payments").update({
