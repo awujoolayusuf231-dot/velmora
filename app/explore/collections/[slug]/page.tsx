@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { CatalogueGrid } from "@/components/catalogue-grid";
 import { getActiveCategories, getPublishedCatalogue } from "@/lib/catalogue";
+import { absoluteUrl } from "@/lib/seo";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -11,7 +12,15 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const categories = await getActiveCategories();
   const category = categories.find((item) => item.slug === slug);
-  return category ? { title: `${category.name} Collection`, description: category.description || `Shop ${category.name} products at Velmora.` } : { title: "Collection not found" };
+  if (!category) return { title: "Collection not found", robots: { index: false, follow: false } };
+  const description = category.description || `Shop ${category.name} products at Velmora. Discover selected ${category.name.toLowerCase()} products with convenient online shopping across Nigeria.`;
+  return {
+    title: `${category.name} Collection`,
+    description,
+    alternates: { canonical: absoluteUrl(`/explore/collections/${category.slug}`) },
+    openGraph: { type: "website", title: `${category.name} Collection | Velmora`, description, url: absoluteUrl(`/explore/collections/${category.slug}`) },
+    twitter: { card: "summary", title: `${category.name} Collection | Velmora`, description },
+  };
 }
 
 export default async function CollectionDetailPage({ params }: Props) {
