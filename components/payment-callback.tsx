@@ -66,11 +66,11 @@ export function PaymentCallback({ reference }: { reference: string }) {
             <button type="button" onClick={() => void verifyPayment()} disabled={verifying} className="bg-[#c9142d] px-5 py-3 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60">
               {verifying ? "Verifying payment…" : "Retry payment verification"}
             </button>
-            <Link href="/account" className="text-sm font-semibold text-neutral-600">View my account</Link>
+            <Link href="/account/orders" className="text-sm font-semibold text-neutral-600">Open Order Management</Link>\n            <Link href="/account" className="text-sm font-semibold text-neutral-600">View my account</Link>
             <Link href="/" className="text-sm font-semibold text-neutral-600">Return to store</Link>
           </div>
         )}
-        <p className="mt-6 text-[11px] leading-5 text-neutral-400">Do not make another payment until you have checked the payment status on your order.</p>
+        <p className="mt-6 text-[11px] leading-5 text-neutral-400">Important: do not pay again or reopen checkout while this transaction is pending. Check Order Management or contact Velmora support if the status remains unclear.</p>
       </section>
     </main>
   );
