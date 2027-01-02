@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createPortal } from "react-dom";
 import { useEffect, useMemo, useState } from "react";
 import { WishlistButton } from "@/components/wishlist-button";
+import { NotificationBell } from "@/components/notification-bell";
 import {
   ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronRight, Heart, Menu, Star,
   Minus, Plus, Search, ShieldCheck, ShoppingBag, Sparkles, Truck, X, Zap
@@ -175,7 +176,7 @@ export function Storefront({ initialProducts, categories, supplierProducts = [] 
         <div className="header-search"><Search size={18}/><input aria-label="Search products" placeholder="Search products, brands and categories..." value={search} onChange={(event) => { setSearch(event.target.value); setActiveCategory("All products"); }}/><button onClick={() => { setSearch(""); setActiveCategory("All products"); }}>Search</button></div>
         <div className="header-actions">
           
-          <Link className="header-account" href="/account">Account</Link><Link className="hidden text-xs font-semibold text-[#c9142d] lg:inline-flex" href="/signup?type=vendor">Sell on Velmora</Link><Link className="hidden text-xs font-semibold text-neutral-600 lg:inline-flex" href="/wholesale">Wholesale</Link>
+          <Link className="header-account" href="/account">Account</Link><NotificationBell/><Link className="hidden text-xs font-semibold text-[#c9142d] lg:inline-flex" href="/signup?type=vendor">Sell on Velmora</Link><Link className="hidden text-xs font-semibold text-neutral-600 lg:inline-flex" href="/wholesale">Wholesale</Link>
           <Link className="icon-button wishlist-trigger" href="/account/wishlist" aria-label="Open wishlist" title="Wishlist"><Heart size={21}/></Link>
           <button className="bag-button" onClick={() => setCartOpen(true)} aria-label={`Shopping bag, ${cartCount} items`}>
             <ShoppingBag size={19}/><span className="bag-label">Bag</span><span className="bag-count">{cartCount}</span>
