@@ -35,7 +35,8 @@ grant select on public.vendor_order_fulfilments to authenticated;
 drop policy if exists vendor_fulfilments_vendor_read on public.vendor_order_fulfilments;
 create policy vendor_fulfilments_vendor_read on public.vendor_order_fulfilments
 for select to authenticated using (
-  exists(select 1 from public.vendors v where v.id=vendor_id and v.user_id=(select auth.uid()))
+  exists(select 1 from public.vendors v where v.id=vendor_id and v.user_id=(select auth.uid())
+    and v.account_status='approved' and v.is_active=true)
 );
 drop policy if exists vendor_fulfilments_customer_read on public.vendor_order_fulfilments;
 create policy vendor_fulfilments_customer_read on public.vendor_order_fulfilments
