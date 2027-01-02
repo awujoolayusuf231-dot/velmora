@@ -118,7 +118,7 @@ export function PushNotificationListener() {
       if (active && user && currentGeneration === generation) void attach(user.id, currentGeneration);
     }
     void syncSession();
-    const { data: authListener } = supabase.auth.onAuthStateChange(() => { void syncSession(); });
+    const { data: authListener } = supabase.auth.onAuthStateChange(() => { window.setTimeout(() => { void syncSession(); }, 0); });
 
     return () => {
       active = false;
