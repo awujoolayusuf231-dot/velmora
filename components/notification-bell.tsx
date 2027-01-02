@@ -121,8 +121,8 @@ export function NotificationBadge() {
 
   useEffect(() => {
     let active = true;
-    let channel: ReturnType<ReturnType<typeof createClient>["channel"]> | undefined;
     const supabase = createClient();
+    let channel: ReturnType<typeof supabase.channel> | undefined;
 
     async function refresh(userId?: string) {
       const id = userId ?? (await supabase.auth.getUser()).data.user?.id;
