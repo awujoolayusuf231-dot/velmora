@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 
 type Notice = { id: string; title: string; body: string; href: string; read_at: string | null; created_at: string };
 
-export function NotificationBell({ audience = "customer" }: { audience?: "customer" | "admin" }) {
+export function NotificationBell({ audience = "customer" }: { audience?: "customer" | "admin" | "vendor" }) {
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState<Notice[]>([]);
   const [loading, setLoading] = useState(false);
