@@ -5,6 +5,15 @@ import { MobileDock } from "@/components/mobile-dock";
 import { PushNotificationListener } from "@/components/push-notification-listener";
 import { SITE_URL } from "@/lib/seo";
 
+const websiteJsonLd = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Velmora",
+  url: SITE_URL,
+  inLanguage: "en-NG",
+  publisher: { "@type": "Organization", name: "Velmora", url: SITE_URL },
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   alternates: { canonical: "/" },
@@ -55,7 +64,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en-NG">
-      <body>{children}<PushNotificationListener /><MobileDock /><PwaExperience /></body>
+      <body><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd).replace(/</g, "\\u003c") }} />{children}<PushNotificationListener /><MobileDock /><PwaExperience /></body>
     </html>
   );
 }
