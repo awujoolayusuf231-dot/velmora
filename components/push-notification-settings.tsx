@@ -169,17 +169,16 @@ export function PushNotificationSettings() {
   }
 
   async function showTestNotification() {
+    setMessage("");
     try {
-      if (!("Notification" in window) || Notification.permission !== "granted") throw new Error("Allow notifications in your browser settings before running the test.");
-      const registration = await navigator.serviceWorker.getRegistration("/firebase-cloud-messaging-push-scope/");
-      if (!registration) throw new Error("The Velmora notification service worker is not registered. Please disable and enable notifications again.");
-      await registration.showNotification("Velmora test notification", {
-        body: "Success! Browser pop-up notifications are working on this device.",
-        icon: "/icon-192.png", badge: "/icon-192.png",
-        tag: "velmora-manual-notification-test", data: { href: "/account" },
-      });
-      setMessage("Test notification displayed. This confirms browser pop-ups; a real server push is tested when Velmora sends an order update.");
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Unable to display the test notification."); }
+      const supabase = createClient();
+      const { data, error } = await supabase.functions.invoke("velmora-test-notification", { body: {} });
+      if (error) throw error;
+      if (!data?.ok) throw new Error(data?.error || "The push test could not be queued.");
+      setMessage("A real test push has been sent to Velmora's notification service. Check your device in a few seconds.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Unable to send the test push.");
+    }
   }
 
   return (
@@ -191,7 +190,7 @@ export function PushNotificationSettings() {
           {checking ? "Checking…" : enabled ? "Active on this device" : busy ? "Enabling…" : "Enable notifications"}
         </button>
       </div>
-      {enabled && <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p role="status" className="text-xs font-medium text-emerald-700">Active on this device · Registration saved</p><button type="button" onClick={showTestNotification} className="rounded-lg border border-[#c9142d]/25 bg-white px-3 py-2 text-xs font-semibold text-[#c9142d] hover:bg-red-50">Show test notification</button></div>}{message && <p role="status" className="mt-3 text-xs text-neutral-600">{message}</p>}
+      {enabled && <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p role="status" className="text-xs font-medium text-emerald-700">Active on this device · Registration saved</p><button type="button" onClick={showTestNotification} className="rounded-lg border border-[#c9142d]/25 bg-white px-3 py-2 text-xs font-semibold text-[#c9142d] hover:bg-red-50">Send test push</button></div>}{message && <p role="status" className="mt-3 text-xs text-neutral-600">{message}</p>}
     </div>
   );
 }
