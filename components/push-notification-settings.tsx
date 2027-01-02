@@ -122,20 +122,9 @@ export function PushNotificationSettings() {
         serviceWorkerRegistration: registration,
       });
       if (!token) throw new Error("Firebase did not return a device token. Please try again.");
-      const { data: savedDevice, error } = await supabase.from("notification_devices").upsert({
-        user_id: user.id,
-        token,
-        platform: "web",
-        enabled: true,
-        last_seen_at: new Date().toISOString(),
-      }, { onConflict: "token" }).select("id").single();
-      if (error) {
-        if (error.code === "42501" || error.code === "23505") {
-          throw new Error("This browser notification token may already be linked to another Velmora account. Sign out of the other account, sign in here, and try again.");
-        }
-        throw new Error("Device registration failed: " + error.message);
-      }
-      if (!savedDevice?.id) throw new Error("Velmora could not confirm this device registration. Please try again.");
+      const { data: savedDeviceId, error } = await supabase.rpc("register_velmora_notification_device", { p_token: token });
+      if (error) throw new Error("Device registration failed: " + error.message);
+      if (!savedDeviceId) throw new Error("Velmora could not confirm this device registration. Please try again.");
       setEnabled(true);
       setMessage("Push notifications are enabled on this device.");
     } catch (error) {
