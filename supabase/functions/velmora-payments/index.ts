@@ -169,6 +169,30 @@ async function handleInitialize(userId: string, body: Record<string, unknown>, o
   });
   if (beginError || !attempt) return { error: beginError?.message ?? "Unable to start payment for this order.", status: 400 };
 
+  // Reuse an existing pending Paystack checkout for this order. Never
+  // create a second chargeable session just because the customer refreshed,
+  // retried, or returned after a network interruption.
+  if (attempt.reused_existing === true) {
+    const existingUrl = typeof attempt.authorization_url === "string" && attempt.authorization_url
+      ? attempt.authorization_url
+      : typeof attempt.access_code === "string" && attempt.access_code
+        ? `https://checkout.paystack.com/${encodeURIComponent(attempt.access_code)}`
+        : "";
+    if (!existingUrl) {
+      return { error: "A payment attempt is already active for this order. Please open Order Management and retry verification before starting another payment.", status: 409 };
+    }
+    return {
+      data: {
+        authorization_url: existingUrl,
+        reference: attempt.reference,
+        order_id: attempt.order_id,
+        order_number: attempt.order_number,
+        reused_existing: true,
+      },
+      status: 200,
+    };
+  }
+
   const amountKobo = Math.round(Number(attempt.amount) * 100);
   if (!Number.isSafeInteger(amountKobo) || amountKobo <= 0) {
     await admin.from("payments").update({ status: "failed" }).eq("id", attempt.payment_id);
@@ -209,7 +233,7 @@ async function handleInitialize(userId: string, body: Record<string, unknown>, o
   }
 
   await admin.from("payments").update({
-    provider_payload: { authorization_url_created: true, access_code: result.data.access_code ?? null },
+    provider_payload: { authorization_url_created: true, authorization_url: result.data.authorization_url, access_code: result.data.access_code ?? null },
   }).eq("id", attempt.payment_id);
 
   return {
