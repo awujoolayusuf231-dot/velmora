@@ -3,11 +3,11 @@ import "./globals.css";
 import { PwaExperience } from "@/components/pwa-experience";
 import { MobileDock } from "@/components/mobile-dock";
 import { PushNotificationListener } from "@/components/push-notification-listener";
-
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://velmora.ng";
+import { SITE_URL } from "@/lib/seo";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(SITE_URL),
+  alternates: { canonical: "/" },
   title: {
     default: "Velmora | Discover More. Live Better.",
     template: "%s | Velmora",
@@ -29,6 +29,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: "Velmora",
+    url: SITE_URL,
     title: "Velmora | Discover More. Live Better.",
     description: "Thoughtfully selected products for everyday living.",
     locale: "en_NG",
