@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { Building2, Boxes, Home, Package, Store, UserRound } from "lucide-react";
+import { Building2, Boxes, Home, Package, ShoppingBag, Store, UserRound } from "lucide-react";
 
-export function PartnerPortalNav({kind,active}:{kind:"vendor"|"supplier";active:"overview"|"products"|"catalogue"}) {
+export function PartnerPortalNav({kind,active}:{kind:"vendor"|"supplier";active:"overview"|"products"|"catalogue"|"orders"}) {
   const vendor=kind==="vendor";
   const links=vendor
-    ? [{label:"Overview",href:"/vendor",key:"overview"},{label:"Store setup",href:"/vendor#store-setup",key:"store"},{label:"Products",href:"/vendor/products",key:"products"}]
+    ? [{label:"Overview",href:"/vendor",key:"overview"},{label:"Store setup",href:"/vendor#store-setup",key:"store"},{label:"Products",href:"/vendor/products",key:"products"},{label:"Orders",href:"/vendor/orders",key:"orders"}]
     : [{label:"Overview",href:"/supplier",key:"overview"},{label:"Business profile",href:"/supplier#business-profile",key:"profile"},{label:"Wholesale catalogue",href:"/supplier/catalogue",key:"catalogue"}];
   const mobileLinks=vendor
-    ? [{label:"Overview",href:"/vendor",key:"overview",Icon:Home},{label:"Products",href:"/vendor/products",key:"products",Icon:Package},{label:"Store",href:"/vendor#store-setup",key:"store",Icon:Store},{label:"Account",href:"/account",key:"account",Icon:UserRound}]
+    ? [{label:"Overview",href:"/vendor",key:"overview",Icon:Home},{label:"Products",href:"/vendor/products",key:"products",Icon:Package},{label:"Orders",href:"/vendor/orders",key:"orders",Icon:ShoppingBag},{label:"Store",href:"/vendor#store-setup",key:"store",Icon:Store}]
     : [{label:"Overview",href:"/supplier",key:"overview",Icon:Home},{label:"Catalogue",href:"/supplier/catalogue",key:"catalogue",Icon:Boxes},{label:"Profile",href:"/supplier#business-profile",key:"profile",Icon:Building2},{label:"Account",href:"/account",key:"account",Icon:UserRound}];
   return (
     <>
