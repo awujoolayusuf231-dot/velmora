@@ -50,6 +50,7 @@ export function PushNotificationSettings() {
 
   useEffect(() => {
     let active = true;
+    let unsubscribe: (() => void) | undefined;
     async function syncEnabledState() {
       try {
         if (!("Notification" in window) || Notification.permission !== "granted") {
@@ -63,6 +64,25 @@ export function PushNotificationSettings() {
         const { data, error } = await supabase.from("notification_devices").select("id").eq("user_id", user.id).eq("platform", "web").eq("enabled", true).limit(1).maybeSingle();
         if (error) throw error;
         if (active) setEnabled(Boolean(data));
+        if (data && active) {
+          const configResponse = await fetch("/api/firebase-config", { cache: "no-store" });
+          if (!configResponse.ok) throw new Error("Could not restore notification listener.");
+          const browserConfig = await configResponse.json() as FirebaseBrowserConfig;
+          await loadScript("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
+          await loadScript("https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js");
+          if (!window.firebase) throw new Error("Firebase SDK did not initialize.");
+          if (!window.firebase.apps.length) window.firebase.initializeApp(browserConfig.config);
+          const messaging = window.firebase.messaging();
+          unsubscribe = messaging.onMessage(async payload => {
+            if (Notification.permission !== "granted") return;
+            const title = payload.notification?.title || payload.data?.title || "Velmora update";
+            const body = payload.notification?.body || payload.data?.body || "You have a new update.";
+            const href = payload.data?.href || "/account";
+            const registration = await navigator.serviceWorker.getRegistration("/firebase-cloud-messaging-push-scope/");
+            if (!registration) return;
+            await registration.showNotification(title, { body, icon: payload.notification?.icon || "/icon-192.png", data: { href: href.startsWith("/") ? href : "/account" }, tag: payload.data?.notification_id || undefined });
+          });
+        }
       } catch (error) {
         if (active) setMessage(error instanceof Error ? "Could not verify notification status: " + error.message : "Could not verify notification status.");
       } finally {
@@ -70,7 +90,7 @@ export function PushNotificationSettings() {
       }
     }
     void syncEnabledState();
-    return () => { active = false; };
+    return () => { active = false; unsubscribe?.(); };
   }, []);
 
   async function enablePush() {
@@ -151,7 +171,8 @@ export function PushNotificationSettings() {
   async function showTestNotification() {
     try {
       if (!("Notification" in window) || Notification.permission !== "granted") throw new Error("Allow notifications in your browser settings before running the test.");
-      const registration = await navigator.serviceWorker.ready;
+      const registration = await navigator.serviceWorker.getRegistration("/firebase-cloud-messaging-push-scope/");
+      if (!registration) throw new Error("The Velmora notification service worker is not registered. Please disable and enable notifications again.");
       await registration.showNotification("Velmora test notification", {
         body: "Success! Browser pop-up notifications are working on this device.",
         icon: "/icon-192.png", badge: "/icon-192.png",
