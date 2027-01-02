@@ -10,6 +10,7 @@ declare global {
       initializeApp: (config: Record<string, string>) => unknown;
       messaging: () => {
         isSupported?: () => Promise<boolean>;
+        getToken: (options: { vapidKey: string; serviceWorkerRegistration: ServiceWorkerRegistration }) => Promise<string>;
         onMessage: (callback: (payload: { notification?: { title?: string; body?: string; icon?: string }; data?: Record<string, string> }) => void) => () => void;
       };
     };
@@ -119,12 +120,15 @@ export function PushNotificationListener() {
     }
     void syncSession();
     const { data: authListener } = supabase.auth.onAuthStateChange(() => { window.setTimeout(() => { void syncSession(); }, 0); });
+    const onDeviceRegistered = () => { window.setTimeout(() => { void syncSession(); }, 0); };
+    window.addEventListener("velmora-notification-device-registered", onDeviceRegistered);
 
     return () => {
       active = false;
       generation++;
       unsubscribeMessage?.();
       authListener.subscription.unsubscribe();
+      window.removeEventListener("velmora-notification-device-registered", onDeviceRegistered);
     };
   }, []);
 
