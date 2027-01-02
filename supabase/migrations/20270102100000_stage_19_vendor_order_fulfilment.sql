@@ -200,7 +200,7 @@ check (audience = any (array['customer'::text,'admin'::text,'vendor'::text]));
 -- Also handle orders whose payment was already marked paid before their line items were inserted.
 create or replace function public.retry_vendor_fulfilment_after_order_item()
 returns trigger language plpgsql security definer set search_path=''
-as $
+as $stage19$
 declare
   v_order public.orders%rowtype;
 begin
@@ -226,7 +226,7 @@ begin
     where public.vendor_order_fulfilments.status='pending';
   return new;
 end;
-$;
+$stage19$;
 
 drop trigger if exists retry_vendor_fulfilment_after_item_insert on public.order_items;
 create trigger retry_vendor_fulfilment_after_item_insert
