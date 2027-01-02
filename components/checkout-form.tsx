@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, LoaderCircle, ShieldCheck, Truck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
@@ -18,6 +18,7 @@ export function CheckoutForm({ email, initialName, initialPhone }: { email: stri
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const submissionLock = useRef(false);
   const [error, setError] = useState("");
   const [name, setName] = useState(initialName);
   const [phone, setPhone] = useState(initialPhone);
@@ -78,6 +79,7 @@ export function CheckoutForm({ email, initialName, initialPhone }: { email: stri
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    if (submissionLock.current) return;
     if (!lines.length || invalidCount || optionErrors.length) {
       const belowMinimum = lines.find((line) => line.product.supplier_id && line.quantity < line.product.minimum_order_quantity);
       setError(belowMinimum ? `The minimum order for ${belowMinimum.product.name} is ${belowMinimum.product.minimum_order_quantity} units.` : "Some items in your bag are unavailable or need a valid option. Return to your bag and update it.");
@@ -87,6 +89,7 @@ export function CheckoutForm({ email, initialName, initialPhone }: { email: stri
       setError("Complete the required customer and delivery details.");
       return;
     }
+    submissionLock.current = true;
     setBusy(true);
     try {
       const { data, error: orderError } = await supabase.rpc("create_velmora_order", {
@@ -123,6 +126,7 @@ export function CheckoutForm({ email, initialName, initialPhone }: { email: stri
     } catch (err) {
       setError(err instanceof Error ? err.message : "We could not place your order. Please try again.");
     } finally {
+      submissionLock.current = false;
       setBusy(false);
     }
   }
