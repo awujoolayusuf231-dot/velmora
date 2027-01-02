@@ -135,12 +135,30 @@ export function PushNotificationSettings() {
       if (error) throw new Error("Device registration failed: " + error.message);
       if (!savedDeviceId) throw new Error("Velmora could not confirm this device registration. Please try again.");
       setEnabled(true);
-      setMessage("Push notifications are enabled on this device.");
+      await registration.showNotification("Velmora notifications are active", {
+        body: "This is a test alert. You can now receive Velmora updates on this device.",
+        icon: "/icon-192.png", badge: "/icon-192.png",
+        tag: "velmora-notification-activation-test", data: { href: "/account" },
+      });
+      setMessage("Notifications are enabled. A test notification has been displayed on this device.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Unable to enable push notifications.");
     } finally {
       setBusy(false);
     }
+  }
+
+  async function showTestNotification() {
+    try {
+      if (!("Notification" in window) || Notification.permission !== "granted") throw new Error("Allow notifications in your browser settings before running the test.");
+      const registration = await navigator.serviceWorker.ready;
+      await registration.showNotification("Velmora test notification", {
+        body: "Success! Browser pop-up notifications are working on this device.",
+        icon: "/icon-192.png", badge: "/icon-192.png",
+        tag: "velmora-manual-notification-test", data: { href: "/account" },
+      });
+      setMessage("Test notification displayed. This confirms browser pop-ups; a real server push is tested when Velmora sends an order update.");
+    } catch (error) { setMessage(error instanceof Error ? error.message : "Unable to display the test notification."); }
   }
 
   return (
@@ -152,7 +170,7 @@ export function PushNotificationSettings() {
           {checking ? "Checking…" : enabled ? "Active on this device" : busy ? "Enabling…" : "Enable notifications"}
         </button>
       </div>
-      {enabled && <p role="status" className="mt-3 text-xs font-medium text-emerald-700">Notifications are active on this device. This status is checked against your saved Velmora device registration.</p>}{message && <p role="status" className="mt-3 text-xs text-neutral-600">{message}</p>}
+      {enabled && <div className="mt-3 flex flex-wrap items-center justify-between gap-3"><p role="status" className="text-xs font-medium text-emerald-700">Active on this device · Registration saved</p><button type="button" onClick={showTestNotification} className="rounded-lg border border-[#c9142d]/25 bg-white px-3 py-2 text-xs font-semibold text-[#c9142d] hover:bg-red-50">Show test notification</button></div>}{message && <p role="status" className="mt-3 text-xs text-neutral-600">{message}</p>}
     </div>
   );
 }
