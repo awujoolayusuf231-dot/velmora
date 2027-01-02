@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { House, Package, Search, ShoppingBag, UserRound } from "lucide-react";
+import { NotificationBadge } from "@/components/notification-bell";
 
 const items = [
   { href: "/", label: "Home", icon: House, matches: (path: string) => path === "/" },
@@ -17,7 +18,7 @@ export function MobileDock() {
   return <nav className="mobile-dock" aria-label="Primary mobile navigation">
     {items.map(({ href, label, icon: Icon, matches }) => {
       const active = matches(pathname);
-      return <Link key={label} href={href} aria-label={label} aria-current={active ? "page" : undefined}><Icon aria-hidden="true"/><span>{label}</span></Link>;
+      return <Link key={label} href={href} aria-label={label} aria-current={active ? "page" : undefined}><span className="relative"><Icon aria-hidden="true"/>{label === "Orders" ? <NotificationBadge/> : null}</span><span>{label}</span></Link>;
     })}
   </nav>;
 }
