@@ -99,8 +99,17 @@ export function PushNotificationSettings() {
       if (!window.firebase.apps.length) window.firebase.initializeApp(browserConfig.config);
       const messaging = window.firebase.messaging();
       if (messaging.isSupported && !(await messaging.isSupported())) throw new Error("Firebase messaging is not supported in this browser.");
-      const registration = await navigator.serviceWorker.register("/api/firebase-messaging-sw", { scope: "/" });
-      await navigator.serviceWorker.ready;
+      const registration = await navigator.serviceWorker.register("/api/firebase-messaging-sw", { scope: "/firebase-cloud-messaging-push-scope/" });
+      if (!registration.active) {
+        const worker = registration.installing || registration.waiting;
+        if (!worker) throw new Error("Firebase notification service worker did not start.");
+        await new Promise<void>((resolve, reject) => {
+          worker.addEventListener("statechange", () => {
+            if (worker.state === "activated") resolve();
+            if (worker.state === "redundant") reject(new Error("Firebase notification service worker could not activate."));
+          });
+        });
+      }
       // Foreground FCM messages do not display automatically. Ask the service
       // worker to show a system notification while the Velmora tab is open.
       messaging.onMessage(async (payload) => {
