@@ -12,22 +12,70 @@ export function NotificationBell({ audience = "customer" }: { audience?: "custom
   const [items, setItems] = useState<Notice[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [signedIn, setSignedIn] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const unread = items.filter((item) => !item.read_at).length;
 
-  async function load() {
-    setLoading(true); setError("");
-    const { data, error: queryError } = await createClient().from("notifications").select("id,title,body,href,read_at,created_at").eq("audience", audience).is("read_at", null).order("created_at", { ascending: false }).limit(20);
-    if (queryError) setError("Notifications could not be loaded.");
-    else setItems((data ?? []) as Notice[]);
-    setLoading(false);
-  }
-  useEffect(() => { void load(); }, [audience]);
+  useEffect(() => {
+    let active = true;
+    const supabase = createClient();
+    let channel: ReturnType<typeof supabase.channel> | undefined;
+
+    async function load(userId?: string) {
+      setLoading(true);
+      setError("");
+      const id = userId ?? (await supabase.auth.getUser()).data.user?.id;
+      if (!id) {
+        if (active) { setItems([]); setSignedIn(false); setLoading(false); }
+        return;
+      }
+      const { data, error: queryError } = await supabase
+        .from("notifications")
+        .select("id,title,body,href,read_at,created_at")
+        .eq("user_id", id)
+        .eq("audience", audience)
+        .order("created_at", { ascending: false })
+        .limit(30);
+      if (!active) return;
+      setSignedIn(true);
+      if (queryError) setError("Notifications could not be loaded.");
+      else setItems((data ?? []) as Notice[]);
+      setLoading(false);
+    }
+
+    async function start() {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!active || !user) return;
+      setSignedIn(true);
+      await load(user.id);
+      if (!active) return;
+      channel = supabase
+        .channel("velmora-notifications-" + user.id + "-" + audience)
+        .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: "user_id=eq." + user.id }, () => { void load(user.id); })
+        .subscribe();
+    }
+    void start();
+
+    const refresh = () => { if (document.visibilityState === "visible") void load(); };
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    const poll = window.setInterval(refresh, 20000);
+
+    return () => {
+      active = false;
+      window.clearInterval(poll);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+      if (channel) void supabase.removeChannel(channel);
+    };
+  }, [audience]);
+
   useEffect(() => {
     if (!open) return;
     const outside = (event: PointerEvent) => { if (!rootRef.current?.contains(event.target as Node)) setOpen(false); };
     const escape = (event: KeyboardEvent) => { if (event.key === "Escape") setOpen(false); };
-    document.addEventListener("pointerdown", outside); document.addEventListener("keydown", escape);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
     return () => { document.removeEventListener("pointerdown", outside); document.removeEventListener("keydown", escape); };
   }, [open]);
 
@@ -36,18 +84,21 @@ export function NotificationBell({ audience = "customer" }: { audience?: "custom
     if (!ids.length) return;
     const readAt = new Date().toISOString();
     const { error } = await createClient().from("notifications").update({ read_at: readAt }).in("id", ids);
-    if (!error) setItems((current) => current.filter((item) => !ids.includes(item.id)));
+    if (!error) setItems((current) => current.map((item) => ids.includes(item.id) ? { ...item, read_at: readAt } : item));
   }
+
   async function markOneRead(item: Notice) {
     if (item.read_at) return;
     const readAt = new Date().toISOString();
     const { error } = await createClient().from("notifications").update({ read_at: readAt }).eq("id", item.id);
-    if (!error) setItems((current) => current.filter((entry) => entry.id !== item.id));
+    if (!error) setItems((current) => current.map((entry) => entry.id === item.id ? { ...entry, read_at: readAt } : entry));
   }
+
+  if (!signedIn) return null;
 
   return (
     <div ref={rootRef} className="relative">
-      <button type="button" aria-label={"Notifications" + (unread ? ", " + unread + " unread" : "")} aria-expanded={open} onClick={() => { setOpen((value) => !value); if (!open) void load(); }} className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-700 transition hover:border-[#c9142d] hover:text-[#c9142d]">
+      <button type="button" aria-label={"Notifications" + (unread ? ", " + unread + " unread" : "")} aria-expanded={open} onClick={() => setOpen((value) => !value)} className="relative grid h-10 w-10 shrink-0 place-items-center rounded-full border border-neutral-200 bg-white text-neutral-700 transition hover:border-[#c9142d] hover:text-[#c9142d]">
         <Bell size={18}/>{unread > 0 && <span className="absolute -right-1 -top-1 grid h-5 min-w-5 place-items-center rounded-full bg-[#c9142d] px-1 text-[10px] font-bold text-white">{unread > 9 ? "9+" : unread}</span>}
       </button>
       {open && <div className="fixed left-1/2 top-[72px] z-[100] max-h-[min(52dvh,340px)] w-[min(320px,calc(100vw-1.5rem))] -translate-x-1/2 overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-[0_14px_38px_rgba(0,0,0,.16)] sm:absolute sm:left-auto sm:right-0 sm:top-full sm:mt-2 sm:max-h-[360px] sm:w-[320px] sm:translate-x-0">
