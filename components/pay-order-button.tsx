@@ -95,7 +95,7 @@ export function PayOrderButton({ orderId }: { orderId: string }) {
         </div>
       )}
       {state === "ready" && <p className="mb-3 flex items-center gap-2 text-xs leading-5 text-neutral-500"><ShieldCheck size={16} className="shrink-0 text-emerald-700"/> Velmora checks for an existing payment before opening Paystack. If a payment is still processing, another checkout is blocked.</p>}
-      <button type="button" onClick={() => state === "pending" ? void verify() : void startOrCheckPayment()} disabled={busy}
+      <button type="button" onClick={() => state === "pending" && reference ? void verify() : void startOrCheckPayment()} disabled={busy}
         className={`flex min-h-12 w-full items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white transition disabled:cursor-not-allowed disabled:opacity-60 ${state === "pending" ? "bg-neutral-800 hover:bg-neutral-900" : "bg-[#c9142d] hover:bg-[#a80e25]"}`}>
         {busy ? <><LoaderCircle className="animate-spin" size={17}/> Checking Paystack…</>
           : state === "pending" ? "Check payment status — do not pay again"
