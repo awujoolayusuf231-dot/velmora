@@ -199,14 +199,35 @@ check (audience = any (array['customer'::text,'admin'::text,'vendor'::text]));
 -- Also handle orders whose payment was already marked paid before their line items were inserted.
 create or replace function public.retry_vendor_fulfilment_after_order_item()
 returns trigger language plpgsql security definer set search_path=''
-as $$
+as $
 declare
   v_order public.orders%rowtype;
 begin
   select * into v_order from public.orders where id=new.order_id;
-  if found and v_order.payment_status='paid' then
-    perform public.create_vendor_fulfilments_for_paid_order() from (select v_order.*) as paid_order;
-  end if;
+  if not found or v_order.payment_status <> 'paid' then return new; end if;
+  insert into public.vendor_order_fulfilments
+    (order_id,user_id,vendor_id,order_number,customer_name,customer_phone,delivery_address,items,subtotal,payment_status)
+  select
+    v_order.id,v_order.user_id,p.vendor_id,v_order.order_number,v_order.customer_name,v_order.customer_phone,
+    coalesce(v_order.delivery_address,'{}'::jsonb),
+    jsonb_agg(jsonb_build_object(
+      'order_item_id',oi.id,'product_id',oi.product_id,'product_name',oi.product_name,
+      'sku',oi.sku,'variant_details',oi.variant_details,'quantity',oi.quantity,
+      'unit_price',oi.unit_price,'line_total',oi.line_total
+    ) order by oi.created_at),
+    sum(oi.line_total),'paid'
+  from public.order_items oi
+  join public.products p on p.id=oi.product_id
+  where oi.order_id=v_order.id and p.vendor_id is not null
+  group by p.vendor_id
+  on conflict(order_id,vendor_id) do update
+    set items=excluded.items,subtotal=excluded.subtotal,updated_at=now()
+    where public.vendor_order_fulfilments.status='pending';
   return new;
 end;
-$$;
+$;
+
+drop trigger if exists retry_vendor_fulfilment_after_item_insert on public.order_items;
+create trigger retry_vendor_fulfilment_after_item_insert
+after insert on public.order_items
+for each row execute function public.retry_vendor_fulfilment_after_order_item();
